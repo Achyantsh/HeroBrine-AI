@@ -1,9 +1,9 @@
 "use client"
 
-import { Search, Bell, Moon, Sun } from "lucide-react"
+import { usePathname } from "next/navigation"
+import { Bell, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
-// import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -19,107 +19,75 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { UserMenu } from "@/components/auth/UserMenu"
+import { navItems, LogoMark } from "@/components/layout/Sidebar"
 import { useNotifications } from "@/hooks/useNotifications"
 import type { Notification } from "@/hooks/useNotifications"
 
-interface NavbarProps {
-  className?: string
+const dotColor: Record<Notification["type"], string> = {
+  overdue: "bg-destructive",
+  due_today: "bg-signal",
+  due_tomorrow: "bg-muted-foreground",
+  completed: "bg-positive",
 }
 
-function NotificationItem({
-  notification,
-}: {
-  notification: Notification
-}) {
+function NotificationItem({ notification }: { notification: Notification }) {
   return (
-    <div className="flex items-start gap-3 px-2 py-2 text-sm">
-      <span className="mt-0.5 text-base leading-none">
-        {notification.icon}
-      </span>
-
-      <span className="text-foreground">
-        {notification.message}
-      </span>
+    <div className="flex items-start gap-3 rounded-md px-2 py-2 text-sm">
+      <span
+        aria-hidden
+        className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", dotColor[notification.type])}
+      />
+      <span className="text-foreground">{notification.message}</span>
     </div>
   )
 }
 
-export function Navbar({ className }: NavbarProps) {
+function pageTitle(pathname: string) {
+  if (pathname === "/settings") return "Settings"
+  if (pathname === "/profile") return "Profile"
+  return navItems.find((item) => pathname.startsWith(item.href))?.label ?? ""
+}
+
+export function Navbar({ className }: { className?: string }) {
+  const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const { notifications, unreadCount, setOpened } = useNotifications()
-
   const isDarkMode = resolvedTheme === "dark"
-
-  function handleThemeToggle() {
-    setTheme(isDarkMode ? "light" : "dark")
-  }
 
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-background px-4 md:px-6",
+        "sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4 md:px-8",
         className
       )}
     >
-      {/* Left: Logo visible on mobile */}
-      <div className="flex items-center gap-3 md:hidden">
-        <span className="text-lg font-bold tracking-tight text-foreground">
-          HeroBrine AI
-        </span>
+      <div className="flex items-center gap-2.5 pl-10 md:pl-0">
+        <LogoMark className="md:hidden" />
+        <span className="text-sm text-muted-foreground">{pageTitle(pathname)}</span>
       </div>
 
-      {/* Spacer for desktop */}
-      <div className="hidden md:block" />
-
-      {/* Center: Global commitment search */}
-      {/* <div className="mx-auto flex max-w-md flex-1 items-center justify-center">
-        <div className="relative w-full">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-
-          <Input
-            type="search"
-            placeholder="Search commitments..."
-            className="h-9 w-full pl-9 text-sm"
-            aria-label="Search commitments"
-          />
-        </div>
-      </div> */}
-
-      {/* Right: Actions */}
       <div className="flex items-center gap-1">
-        {/* Theme toggle */}
         <Tooltip>
-          <TooltipTrigger>
+          <TooltipTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              onClick={handleThemeToggle}
-              aria-label={
-                isDarkMode
-                  ? "Switch to light mode"
-                  : "Switch to dark mode"
-              }
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => setTheme(isDarkMode ? "light" : "dark")}
+              aria-label="Toggle theme"
             >
-              {isDarkMode ? (
-                <Sun className="size-4" />
-              ) : (
-                <Moon className="size-4" />
-              )}
+              {/* CSS picks the icon so server and client HTML match */}
+              <Sun className="hidden size-4 dark:block" strokeWidth={1.5} />
+              <Moon className="size-4 dark:hidden" strokeWidth={1.5} />
             </Button>
           </TooltipTrigger>
-
-          <TooltipContent>
-            {isDarkMode ? "Light mode" : "Dark mode"}
-          </TooltipContent>
+          <TooltipContent>Toggle theme</TooltipContent>
         </Tooltip>
 
-        {/* Notifications */}
         <DropdownMenu
           onOpenChange={(open) => {
-            if (open) {
-              setOpened(true)
-            }
+            if (open) setOpened(true)
           }}
         >
           <Tooltip>
@@ -129,48 +97,48 @@ export function Navbar({ className }: NavbarProps) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Notifications"
-                  className="relative"
+                  aria-label={
+                    unreadCount > 0
+                      ? `Notifications, ${unreadCount} unread`
+                      : "Notifications"
+                  }
+                  className="relative text-muted-foreground hover:text-foreground"
                 >
-                  <Bell className="size-4" />
-
+                  <Bell className="size-4" strokeWidth={1.5} />
                   {unreadCount > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </span>
+                    <span
+                      aria-hidden
+                      className="absolute right-2 top-2 size-1.5 rounded-full bg-signal ring-2 ring-background"
+                    />
                   )}
                 </Button>
               </DropdownMenuTrigger>
             </TooltipTrigger>
-
             <TooltipContent>Notifications</TooltipContent>
           </Tooltip>
 
           <DropdownMenuContent align="end" className="w-80">
-            <DropdownMenuLabel>
-              Notifications
+            <DropdownMenuLabel className="flex items-center justify-between">
+              <span>Notifications</span>
+              <span className="font-mono text-xs font-normal text-muted-foreground tabular">
+                {notifications.length}
+              </span>
             </DropdownMenuLabel>
-
             <DropdownMenuSeparator />
-
             {notifications.length === 0 ? (
               <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                No notifications.
+                Nothing new
               </div>
             ) : (
               <div className="max-h-72 overflow-y-auto">
                 {notifications.map((notification) => (
-                  <NotificationItem
-                    key={notification.id}
-                    notification={notification}
-                  />
+                  <NotificationItem key={notification.id} notification={notification} />
                 ))}
               </div>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {/* User menu */}
         <UserMenu />
       </div>
     </header>

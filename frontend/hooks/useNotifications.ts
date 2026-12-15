@@ -7,7 +7,6 @@ import { commitmentService } from "@/services/commitmentService"
 export interface Notification {
   id: string
   type: "overdue" | "due_today" | "due_tomorrow" | "completed"
-  icon: string
   message: string
   commitmentId: string
 }
@@ -49,8 +48,7 @@ function buildNotifications(commitments: Commitment[]): Notification[] {
       result.push({
         id: `overdue-${c.id}`,
         type: "overdue",
-        icon: "🔴",
-        message: `"${title}" is overdue.`,
+        message: `"${title}" is overdue`,
         commitmentId: c.id,
       })
     }
@@ -65,8 +63,7 @@ function buildNotifications(commitments: Commitment[]): Notification[] {
       result.push({
         id: `due-today-${c.id}`,
         type: "due_today",
-        icon: "🟠",
-        message: `"${title}" is due today.`,
+        message: `"${title}" is due today`,
         commitmentId: c.id,
       })
     }
@@ -81,8 +78,7 @@ function buildNotifications(commitments: Commitment[]): Notification[] {
       result.push({
         id: `due-tomorrow-${c.id}`,
         type: "due_tomorrow",
-        icon: "🔵",
-        message: `"${title}" is due tomorrow.`,
+        message: `"${title}" is due tomorrow`,
         commitmentId: c.id,
       })
     }
@@ -94,8 +90,7 @@ function buildNotifications(commitments: Commitment[]): Notification[] {
         result.push({
           id: `completed-${c.id}`,
           type: "completed",
-          icon: "🟢",
-          message: `"${title}" completed.`,
+            message: `"${title}" completed`,
           commitmentId: c.id,
         })
       }
