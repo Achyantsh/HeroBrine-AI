@@ -7,10 +7,10 @@ import timeGridPlugin from "@fullcalendar/timegrid"
 import interactionPlugin from "@fullcalendar/interaction"
 import type { EventClickArg, DatesSetArg } from "@fullcalendar/core"
 import { motion } from "framer-motion"
+import { Segmented } from "@/components/ui/motion"
 import { CalendarDays, List, Grid3x3, Clock, ListChecks } from "lucide-react"
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { CommitmentCard } from "@/components/commitments/CommitmentCard"
 import { EditCommitmentDialog } from "@/components/commitments/EditCommitmentDialog"
@@ -105,20 +105,12 @@ export default function CalendarPage() {
             <CalendarDays className="size-6 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Calendar</h1>
           </div>
-          <div className="flex items-center gap-1 rounded-lg border border-border p-0.5 bg-muted/30">
-            {viewButtons.map(({ view, icon: Icon, label }) => (
-              <Button
-                key={view}
-                variant={currentView === view ? "default" : "ghost"}
-                size="sm"
-                onClick={() => changeView(view)}
-                className="h-7 gap-1.5 text-xs"
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </Button>
-            ))}
-          </div>
+          <Segmented
+            label="Calendar view"
+            value={currentView}
+            onChange={changeView}
+            options={viewButtons.map(({ view, icon, label }) => ({ value: view, icon, label }))}
+          />
         </div>
 
         {/* Calendar + Day commitments grid */}

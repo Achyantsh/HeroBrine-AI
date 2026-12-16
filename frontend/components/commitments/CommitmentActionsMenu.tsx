@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { HoldToConfirm, IconSwap } from "@/components/ui/motion"
 import {
   Dialog,
   DialogContent,
@@ -140,7 +141,7 @@ export function CommitmentActionsMenu({
             <DialogDescription>This cannot be undone.</DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Are you sure you want to delete &ldquo;{commitment.title}&rdquo;?
+            Press and hold to delete &ldquo;{commitment.title}&rdquo;
           </p>
           <DialogFooter>
             <Button
@@ -151,21 +152,12 @@ export function CommitmentActionsMenu({
             >
               Cancel
             </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={working}
-              onClick={handleDelete}
-            >
-              {working ? (
-                <>
-                  <Loader2 className="size-4 animate-spin mr-1.5" />
-                  Deleting...
-                </>
-              ) : (
-                "Delete"
-              )}
-            </Button>
+            <HoldToConfirm disabled={working} onConfirm={handleDelete}>
+              <IconSwap swapKey={working ? "busy" : "idle"}>
+                {working ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+              </IconSwap>
+              {working ? "Deleting" : "Hold to delete"}
+            </HoldToConfirm>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -8,6 +8,7 @@ import {
   useReducedMotion,
   useSpring,
   useTransform,
+  useVelocity,
   type PanInfo,
 } from "framer-motion"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -84,6 +85,7 @@ function IndexCard({
   dir,
   lifted,
   reduceMotion,
+  canFlip,
   onOpen,
   onSwipe,
 }: {
@@ -93,10 +95,17 @@ function IndexCard({
   dir: number
   lifted: boolean
   reduceMotion: boolean
+  canFlip: boolean
   onOpen?: (c: Commitment) => void
   onSwipe: (dir: number) => void
 }) {
   const top = depth === 0
+  // the card leans into a fast drag and settles when it slows
+  const x = useMotionValue(0)
+  const lean = useSpring(
+    useTransform(useVelocity(x), [-1800, 0, 1800], [-9, 0, 9], { clamp: true }),
+    { stiffness: 380, damping: 28 }
+  )
   const deadline = commitment.deadline!
   const overdue = new Date(deadline) < now
 
@@ -116,15 +125,16 @@ function IndexCard({
       transition={reduceMotion ? { duration: 0 } : spring}
       drag={top ? "x" : false}
       dragSnapToOrigin
-      dragElastic={0.6}
-      onDragEnd={top ? handleDragEnd : undefined}
+      // a lone card has nowhere to go: it rubber-bands back
+      dragElastic={canFlip ? 0.6 : 0.12}
+      onDragEnd={top && canFlip ? handleDragEnd : undefined}
       onTap={() => top && onOpen?.(commitment)}
       aria-hidden
       className={cn(
         "absolute inset-x-0 bottom-0 flex h-[188px] select-none flex-col justify-start rounded-[10px] px-5 text-left text-[#1f1b16]",
         top ? "cursor-grab active:cursor-grabbing" : "pointer-events-none"
       )}
-      style={{ ...paper, zIndex: 10 - depth }}
+      style={{ ...paper, zIndex: 10 - depth, x, rotate: reduceMotion ? 0 : lean }}
     >
       <div className="flex h-10 items-center justify-between gap-3 font-mono text-[11px] tabular">
         <span className={cn("truncate", overdue ? "text-[#b42318]" : "text-[#8a4b00]")}>
@@ -281,6 +291,7 @@ export function NextUpStack({
                     dir={dir}
                     lifted={hovered}
                     reduceMotion={reduceMotion}
+                    canFlip={n > 1}
                     onOpen={onOpen}
                     onSwipe={flip}
                   />

@@ -1,7 +1,9 @@
 "use client"
 
-import { useState } from "react"
-import { ArrowUp, Loader2 } from "lucide-react"
+import { useEffect, useState } from "react"
+import { AnimatePresence, motion } from "framer-motion"
+import { ArrowUp, Check, Loader2 } from "lucide-react"
+import { IconSwap } from "@/components/ui/motion"
 import { toast } from "sonner"
 import { aiService } from "@/services/aiService"
 import { QuickActionsGrid } from "@/components/dashboard/QuickActionsGrid"
@@ -15,6 +17,13 @@ interface AICommandCenterProps {
 export function AICommandCenter({ onSuccess, onAction }: AICommandCenterProps) {
   const [input, setInput] = useState("")
   const [submitting, setSubmitting] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    if (!saved) return
+    const id = setTimeout(() => setSaved(false), 1400)
+    return () => clearTimeout(id)
+  }, [saved])
 
   const handleSubmit = async () => {
     const text = input.trim()
@@ -24,6 +33,7 @@ export function AICommandCenter({ onSuccess, onAction }: AICommandCenterProps) {
     try {
       await aiService.extractText(text)
       setInput("")
+      setSaved(true)
       toast.success("Commitments extracted and saved")
       onSuccess?.()
     } catch {
@@ -41,6 +51,7 @@ export function AICommandCenter({ onSuccess, onAction }: AICommandCenterProps) {
   }
 
   const canSend = input.trim().length > 0 && !submitting
+  const state = submitting ? "busy" : saved ? "done" : "idle"
 
   return (
     <section
@@ -76,19 +87,42 @@ export function AICommandCenter({ onSuccess, onAction }: AICommandCenterProps) {
 
         <div className="flex items-center justify-between gap-3 px-2 pb-2">
           <QuickActionsGrid onAction={onAction} />
-          <button
+          <motion.button
+            layout
             type="button"
-            aria-label="Extract commitments"
-            disabled={!canSend}
+            aria-label={state === "busy" ? "Extracting commitments" : "Extract commitments"}
+            disabled={!canSend && state === "idle"}
             onClick={handleSubmit}
-            className="flex size-8 shrink-0 items-center justify-center rounded-md bg-signal text-signal-foreground transition-[opacity,transform] duration-150 ease-out-soft hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.96] disabled:bg-raised disabled:text-muted-foreground"
+            transition={{ type: "spring", stiffness: 520, damping: 38 }}
+            style={{ borderRadius: 6 }}
+            className={
+              "flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 px-2 text-xs font-medium transition-[background-color,color,opacity] duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.96] disabled:bg-raised disabled:text-muted-foreground " +
+              (state === "done" ? "bg-positive text-background" : "bg-signal text-signal-foreground")
+            }
           >
-            {submitting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <ArrowUp className="size-4" strokeWidth={2} />
-            )}
-          </button>
+            <IconSwap swapKey={state}>
+              {state === "busy" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : state === "done" ? (
+                <Check className="size-4" strokeWidth={2} />
+              ) : (
+                <ArrowUp className="size-4" strokeWidth={2} />
+              )}
+            </IconSwap>
+            <AnimatePresence initial={false}>
+              {state === "busy" && (
+                <motion.span
+                  layout="position"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
+                  className="pr-1"
+                >
+                  Extracting
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
         </div>
       </div>
     </section>
