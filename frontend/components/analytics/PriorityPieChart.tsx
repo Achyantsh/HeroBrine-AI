@@ -1,62 +1,63 @@
 "use client"
 
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts"
-import { motion } from "framer-motion"
 import type { AnalyticsData } from "@/lib/analytics"
+import { PriorityDot } from "@/components/commitments/meta"
+import type { Priority } from "@/types/commitment"
 
 interface PriorityPieChartProps {
   analytics: AnalyticsData | null
   loading: boolean
 }
 
+const order: Priority[] = ["critical", "high", "medium", "low"]
+
+/** Share of commitments by priority, as a ranked list with thin bars. */
 export function PriorityPieChart({ analytics }: PriorityPieChartProps) {
   const data = analytics?.priorityDistribution ?? []
+  const total = data.reduce((n, d) => n + d.value, 0) || 1
+  const rows = order.map((p) => ({
+    priority: p,
+    value: data.find((d) => d.name.toLowerCase() === p)?.value ?? 0,
+  }))
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-      className="rounded-xl border border-border bg-card p-4 md:p-5"
-    >
-      <h3 className="text-sm font-semibold text-foreground mb-4">
-        Priority Distribution
-      </h3>
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={55}
-              outerRadius={85}
-              paddingAngle={3}
-              dataKey="value"
-              stroke="none"
-            >
-              {data.map((entry) => (
-                <Cell key={entry.name} fill={entry.color} />
-              ))}
-            </Pie>
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "hsl(var(--popover))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-                fontSize: "13px",
-                color: "hsl(var(--popover-foreground))",
-              }}
+    <section className="flex flex-col rounded-2xl border border-border bg-card p-6">
+      <h2 className="text-sm text-secondary-text">By priority</h2>
+
+      {/* one stacked bar for the whole share */}
+      <div className="mt-6 flex h-2 overflow-hidden rounded-full bg-raised">
+        {rows.map((r) =>
+          r.value ? (
+            <div
+              key={r.priority}
+              className={
+                r.priority === "critical"
+                  ? "bg-destructive"
+                  : r.priority === "high"
+                    ? "bg-signal"
+                    : r.priority === "medium"
+                      ? "bg-muted-foreground"
+                      : "bg-muted-foreground/40"
+              }
+              style={{ width: `${(r.value / total) * 100}%` }}
             />
-            <Legend
-              wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
-              formatter={(value: string) => (
-                <span style={{ color: "hsl(var(--foreground))" }}>{value}</span>
-              )}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+          ) : null
+        )}
       </div>
-    </motion.div>
+
+      <ul className="mt-6 flex-1 divide-y divide-border">
+        {rows.map((r) => (
+          <li key={r.priority} className="flex h-12 items-center justify-between">
+            <PriorityDot priority={r.priority} withLabel className="text-sm text-foreground" />
+            <span className="font-mono text-sm text-secondary-text tabular">
+              {r.value}
+              <span className="ml-3 inline-block w-10 text-right text-muted-foreground">
+                {Math.round((r.value / total) * 100)}%
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

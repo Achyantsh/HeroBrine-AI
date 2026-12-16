@@ -1,82 +1,52 @@
 "use client"
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts"
-import { motion } from "framer-motion"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import type { AnalyticsData } from "@/lib/analytics"
+import { axisTick, tooltipStyle, useChartTheme } from "@/components/analytics/chart-theme"
 
 interface CommitmentBarChartProps {
   analytics: AnalyticsData | null
   loading: boolean
 }
 
-export function CommitmentBarChart({ analytics, loading }: CommitmentBarChartProps) {
+/** Compact weekly volume. The latest week carries the accent. */
+export function CommitmentBarChart({ analytics }: CommitmentBarChartProps) {
+  const t = useChartTheme()
   const data = analytics?.weeklyData ?? []
+  const lastIndex = data.length - 1
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.05 }}
-      className="rounded-xl border border-border bg-card p-4 md:p-5"
-    >
-      <h3 className="text-sm font-semibold text-foreground mb-4">
-        Commitments per Week
-      </h3>
-      <div className="h-64">
+    <section className="rounded-2xl border border-border bg-card p-6">
+      <h2 className="text-sm text-secondary-text">Captured per week</h2>
+      <div className="mt-6 h-48">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} barGap={4} barCategoryGap="20%">
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-            <XAxis
-              dataKey="week"
-              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-              axisLine={{ stroke: "hsl(var(--border))" }}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-              axisLine={false}
-              tickLine={false}
-              allowDecimals={false}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "hsl(var(--popover))",
-                border: "1px solid hsl(var(--border))",
-                borderRadius: "8px",
-                fontSize: "13px",
-                color: "hsl(var(--popover-foreground))",
-              }}
-              cursor={{ fill: "transparent" }}
-            />
-            <Legend
-              wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
-            />
+          <BarChart data={data} margin={{ top: 0, right: 0, left: -24, bottom: 0 }}>
+            <CartesianGrid stroke={t.grid} vertical={false} />
+            <XAxis dataKey="week" tick={axisTick(t)} axisLine={false} tickLine={false} tickMargin={8} />
+            <YAxis tick={axisTick(t)} axisLine={false} tickLine={false} allowDecimals={false} width={40} />
+            <Tooltip {...tooltipStyle(t)} cursor={{ fill: t.grid }} />
             <Bar
               dataKey="created"
-              name="Created"
-              fill="hsl(var(--primary))"
+              name="Captured"
               radius={[4, 4, 0, 0]}
-              maxBarSize={32}
-            />
-            <Bar
-              dataKey="completed"
-              name="Completed"
-              fill="hsl(var(--chart-2))"
-              radius={[4, 4, 0, 0]}
-              maxBarSize={32}
+              maxBarSize={28}
+              shape={(props: unknown) => {
+                const p = props as { x: number; y: number; width: number; height: number; index: number }
+                return (
+                  <rect
+                    x={p.x}
+                    y={p.y}
+                    width={p.width}
+                    height={p.height}
+                    rx={4}
+                    fill={p.index === lastIndex ? t.accent : t.neutral}
+                  />
+                )
+              }}
             />
           </BarChart>
         </ResponsiveContainer>
       </div>
-    </motion.div>
+    </section>
   )
 }

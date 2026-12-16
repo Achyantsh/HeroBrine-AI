@@ -2,7 +2,6 @@
 
 import { useMemo } from "react"
 import { motion } from "framer-motion"
-import { BarChart3 } from "lucide-react"
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout"
 import { CommitmentBarChart } from "@/components/analytics/CommitmentBarChart"
@@ -23,69 +22,71 @@ export default function AnalyticsPage() {
     return computeAnalytics(commitments)
   }, [commitments, loading])
 
+  const since = useMemo(() => {
+    if (!commitments.length) return null
+    const first = Math.min(...commitments.map((c) => new Date(c.created_at).getTime()))
+    return new Date(first).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  }, [commitments])
+
   return (
     <DashboardLayout>
       <motion.div
-        initial={{ opacity: 0, y: -8 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="space-y-6"
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto max-w-[1440px] space-y-8 pb-8"
       >
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <BarChart3 className="size-6 text-primary" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        <header className="space-y-2">
+          <h1 className="text-3xl font-medium tracking-[-0.02em] text-foreground md:text-4xl">
             Analytics
           </h1>
-        </div>
+          {since && (
+            <p className="font-mono text-[13px] text-muted-foreground tabular">
+              {commitments.length} commitments since {since}
+            </p>
+          )}
+        </header>
 
-        {/* Loading skeleton */}
         {loading && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="h-80 rounded-xl border border-border bg-card animate-pulse" />
-            <div className="h-80 rounded-xl border border-border bg-card animate-pulse" />
-          </div>
-        )}
-
-        {/* Top row: 2-column charts */}
-        {!loading && analytics && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <CommitmentBarChart analytics={analytics} loading={loading} />
-            <PriorityPieChart analytics={analytics} loading={loading} />
-          </div>
-        )}
-
-        {/* Completion Trend (full width) */}
-        {!loading && (
-          <CompletionLineChart analytics={analytics} loading={loading} />
-        )}
-
-        {/* Bottom section: 3 columns */}
-        {!loading && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left: Categories */}
-            <div className="lg:col-span-2">
-              <CategoryHorizontalBar analytics={analytics} loading={loading} />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="h-[116px] rounded-xl bg-raised/60" />
+              ))}
             </div>
+            <div className="h-96 rounded-2xl bg-raised/60" />
+          </div>
+        )}
 
-            {/* Right sidebar */}
-            <div className="space-y-6">
+        {!loading && analytics && (
+          <>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <ProductivityScore analytics={analytics} loading={loading} />
               <WeeklySummaryCards analytics={analytics} loading={loading} />
             </div>
-          </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <CompletionLineChart analytics={analytics} loading={loading} />
+              </div>
+              <PriorityPieChart analytics={analytics} loading={loading} />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <CommitmentBarChart analytics={analytics} loading={loading} />
+              <CategoryHorizontalBar analytics={analytics} loading={loading} />
+            </div>
+
+            <AIRecommendationCard analytics={analytics} loading={loading} />
+          </>
         )}
 
-        {/* AI Insights (full width) */}
-        {!loading && (
-          <AIRecommendationCard analytics={analytics} loading={loading} />
-        )}
-
-        {/* Empty state */}
         {!loading && !analytics && (
-          <div className="flex flex-col items-center justify-center py-16 text-center rounded-xl border border-dashed">
-            <BarChart3 className="size-12 text-muted-foreground/30 mb-4" />
-            <p className="text-sm text-muted-foreground">No analytics available yet.</p>
+          <div className="rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+            <p className="text-sm text-secondary-text">No analytics yet</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Capture a few commitments and their trends show up here
+            </p>
           </div>
         )}
       </motion.div>

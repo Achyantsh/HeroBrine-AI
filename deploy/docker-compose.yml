@@ -1,0 +1,46 @@
+# HeroBrine on one VM: Caddy (HTTPS) -> FastAPI backend, plus the Discord bot.
+# Postgres is the Supabase project's database (DATABASE_URL in backend/.env).
+# Run from this folder: docker compose up -d --build
+
+services:
+  backend:
+    build: ../backend
+    env_file: ../backend/.env
+    restart: unless-stopped
+    volumes:
+      - model-cache:/home/app/.cache   # Whisper model downloads once, survives rebuilds
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  bot:
+    build: ../discord_bot
+    env_file: ../discord_bot/.env
+    environment:
+      # talk to the backend over the private Docker network, not the internet
+      HEROBRINE_API_BASE_URL: http://backend:8000
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - backend
+
+volumes:
+  model-cache:
+  caddy-data:

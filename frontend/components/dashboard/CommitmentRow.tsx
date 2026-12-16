@@ -1,0 +1,75 @@
+"use client"
+
+import { CheckCircle2, Circle, CircleDot, XCircle } from "lucide-react"
+import { cn } from "@/lib/utils"
+import type { Commitment } from "@/types/commitment"
+import { CommitmentActionsMenu } from "@/components/commitments/CommitmentActionsMenu"
+import { PriorityDot, formatDay, formatTime, sourceText } from "@/components/commitments/meta"
+
+const statusIcon = {
+  pending: Circle,
+  in_progress: CircleDot,
+  completed: CheckCircle2,
+  cancelled: XCircle,
+} as const
+
+interface CommitmentRowProps {
+  commitment: Commitment
+  showDay?: boolean
+  onEdit: (commitment: Commitment) => void
+  onRefresh: () => void
+}
+
+export function CommitmentRow({ commitment, showDay = false, onEdit, onRefresh }: CommitmentRowProps) {
+  const StatusIcon = statusIcon[commitment.status] ?? Circle
+  const done = commitment.status === "completed" || commitment.status === "cancelled"
+  const overdue =
+    !done && commitment.deadline != null && new Date(commitment.deadline) < new Date()
+
+  return (
+    <li
+      className={cn(
+        "group grid h-14 grid-cols-[16px_minmax(0,1fr)_auto_32px] items-center gap-3 rounded-lg px-3 transition-colors duration-150 hover:bg-raised",
+        done && "text-muted-foreground"
+      )}
+    >
+      <StatusIcon
+        aria-label={commitment.status.replace("_", " ")}
+        className={cn(
+          "size-4",
+          commitment.status === "completed" ? "text-positive" : "text-muted-foreground"
+        )}
+        strokeWidth={1.5}
+      />
+
+      <div className="min-w-0">
+        <p className={cn("truncate text-sm text-foreground", done && "text-muted-foreground line-through decoration-muted-foreground/50")}>
+          {commitment.title}
+        </p>
+        <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+          {sourceText(commitment.source)}
+          {commitment.category && commitment.category !== "other" ? ` · ${commitment.category}` : ""}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-4">
+        {commitment.deadline && (
+          <span
+            className={cn(
+              "font-mono text-xs tabular",
+              overdue ? "text-destructive" : "text-secondary-text"
+            )}
+          >
+            {showDay && `${formatDay(commitment.deadline)} · `}
+            {formatTime(commitment.deadline)}
+          </span>
+        )}
+        <PriorityDot priority={commitment.priority} className="w-16" withLabel />
+      </div>
+
+      <div className="opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100">
+        <CommitmentActionsMenu commitment={commitment} onEdit={onEdit} onRefresh={onRefresh} />
+      </div>
+    </li>
+  )
+}

@@ -1,7 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -11,14 +10,12 @@ import {
   Brain,
   BarChart3,
   Settings,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   Menu,
-  X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import {
   Tooltip,
   TooltipContent,
@@ -38,192 +35,181 @@ interface NavItem {
   icon: React.ElementType
 }
 
-const navItems: NavItem[] = [
+export const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Commitments", href: "/commitments", icon: ListChecks },
   { label: "Calendar", href: "/calendar", icon: Calendar },
   { label: "AI Planner", href: "/ai-planner", icon: Brain },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },
-  { label: "Settings", href: "/settings", icon: Settings },
 ]
 
-interface SidebarProps {
-  className?: string
+const settingsItem: NavItem = {
+  label: "Settings",
+  href: "/settings",
+  icon: Settings,
 }
 
-export function Sidebar({ className }: SidebarProps) {
+/** Flat mark: an index card with its header rule, in one solid color. */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      aria-hidden
+      className={cn("size-5 text-foreground", className)}
+    >
+      <rect x="2.75" y="4.75" width="14.5" height="11.5" rx="2.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <rect x="2" y="4" width="16" height="4.5" rx="2.5" fill="currentColor" />
+      <path d="M6 12h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function NavLink({
+  item,
+  active,
+  collapsed,
+}: {
+  item: NavItem
+  active: boolean
+  collapsed: boolean
+}) {
+  const Icon = item.icon
+  const link = (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
+        collapsed && "w-9 justify-center px-0",
+        active
+          ? "bg-sidebar-accent text-sidebar-accent-foreground hairline-top shadow-[0_0_0_1px_var(--sidebar-border)]"
+          : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+      )}
+    >
+      <Icon className="size-4 shrink-0" strokeWidth={1.5} />
+      {!collapsed && <span className="truncate">{item.label}</span>}
+    </Link>
+  )
+
+  if (!collapsed) return link
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right" sideOffset={8}>
+        {item.label}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+export function Sidebar({ className }: { className?: string }) {
   const [collapsed, setCollapsed] = useState(false)
   const pathname = usePathname()
 
-  const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => !prev)
-  }, [])
-
   return (
     <>
-      {/* Desktop Sidebar */}
-      <motion.aside
+      {/* Desktop */}
+      <aside
         data-sidebar
         className={cn(
-          "hidden md:flex flex-col bg-sidebar border-r border-sidebar-border h-screen sticky top-0 overflow-hidden",
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex",
+          collapsed ? "w-16" : "w-60",
           className
         )}
-        animate={{
-          width: collapsed ? 64 : 240,
-        }}
-        transition={{
-          duration: 0.3,
-          ease: [0.25, 0.1, 0.25, 1],
-        }}
       >
-        {/* Logo area */}
         <div
           className={cn(
-            "flex items-center h-14 px-4 shrink-0",
+            "flex h-14 shrink-0 items-center gap-2.5 px-5",
             collapsed && "justify-center px-0"
           )}
         >
-          <AnimatePresence mode="wait">
-            {collapsed ? (
-              <motion.span
-                key="collapsed-logo"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ duration: 0.15 }}
-                className="text-xl font-bold text-sidebar-foreground"
-              >
-                H
-              </motion.span>
-            ) : (
-              <motion.span
-                key="expanded-logo"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="text-lg font-bold text-sidebar-foreground tracking-tight"
-              >
-                HeroBrine AI
-              </motion.span>
-            )}
-          </AnimatePresence>
+          <LogoMark />
+          {!collapsed && (
+            <span className="text-[15px] font-medium tracking-tight text-sidebar-foreground">
+              HeroBrine AI
+            </span>
+          )}
         </div>
 
-        <Separator />
-
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto p-2 space-y-1">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href
-            const Icon = item.icon
-
-            if (collapsed) {
-              return (
-              <Tooltip key={item.href}>
-                  <TooltipTrigger>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "flex items-center justify-center h-10 w-10 mx-auto rounded-lg transition-colors",
-                        isActive
-                          ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      )}
-                    >
-                      <Icon className="size-5" />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" sideOffset={8}>
-                    {item.label}
-                  </TooltipContent>
-                </Tooltip>
-              )
-            }
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                )}
-              >
-                <Icon className="size-5 shrink-0" />
-                <motion.span
-                  layout
-                  transition={{ duration: 0.2 }}
-                >
-                  {item.label}
-                </motion.span>
-              </Link>
-            )
-          })}
+        <nav
+          aria-label="Main"
+          className={cn(
+            "flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pt-4",
+            collapsed && "items-center"
+          )}
+        >
+          {navItems.map((item) => (
+            <NavLink
+              key={item.href}
+              item={item}
+              active={pathname === item.href}
+              collapsed={collapsed}
+            />
+          ))}
         </nav>
 
-        <Separator />
-
-        {/* Collapse toggle */}
-        <div className="p-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleCollapsed}
-            className="w-full flex items-center justify-center h-9 text-sidebar-foreground/60 hover:text-sidebar-foreground"
+        <div
+          className={cn(
+            "flex flex-col gap-0.5 border-t border-sidebar-border p-3",
+            collapsed && "items-center"
+          )}
+        >
+          <NavLink
+            item={settingsItem}
+            active={pathname === settingsItem.href}
+            collapsed={collapsed}
+          />
+          <button
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={cn(
+              "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-ring",
+              collapsed && "w-9 justify-center px-0"
+            )}
           >
             {collapsed ? (
-              <ChevronRight className="size-4" />
+              <PanelLeftOpen className="size-4" strokeWidth={1.5} />
             ) : (
-              <ChevronLeft className="size-4" />
+              <>
+                <PanelLeftClose className="size-4" strokeWidth={1.5} />
+                <span>Collapse</span>
+              </>
             )}
-          </Button>
+          </button>
         </div>
-      </motion.aside>
+      </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile */}
       <div className="md:hidden">
         <Sheet>
-          <SheetTrigger>
+          <SheetTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="fixed top-3 left-3 z-40"
+              className="fixed left-3 top-3 z-40"
               aria-label="Open menu"
             >
-              <Menu className="size-5" />
+              <Menu className="size-4" strokeWidth={1.5} />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-64 p-0">
-            <SheetHeader className="px-4 py-3 border-b border-sidebar-border">
-              <SheetTitle className="text-lg font-bold text-sidebar-foreground">
+          <SheetContent side="left" className="w-64 bg-sidebar p-0">
+            <SheetHeader className="h-14 flex-row items-center gap-2.5 border-b border-sidebar-border px-5">
+              <LogoMark />
+              <SheetTitle className="text-[15px] font-medium text-sidebar-foreground">
                 HeroBrine AI
               </SheetTitle>
             </SheetHeader>
-            <nav className="flex-1 overflow-y-auto p-2 space-y-1">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href
-                const Icon = item.icon
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    )}
-                  >
-                    <Icon className="size-5 shrink-0" />
-                    {item.label}
-                  </Link>
-                )
-              })}
+            <nav aria-label="Main" className="flex flex-col gap-0.5 p-3">
+              {[...navItems, settingsItem].map((item) => (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={pathname === item.href}
+                  collapsed={false}
+                />
+              ))}
             </nav>
           </SheetContent>
         </Sheet>

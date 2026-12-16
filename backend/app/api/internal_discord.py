@@ -13,6 +13,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.auth.internal_api import verify_internal_api_key
+from app.models.enums import Source
 from app.schemas.commitment import CommitmentResponse
 from app.schemas.internal import DiscordTextRequest
 from app.services.ai_ingestion_service import AIIngestionService
@@ -39,7 +40,9 @@ def ingest_discord_text(
     the Discord bot resolved via the ``profiles`` table.
     """
     try:
-        return service.ingest_text(payload.text, str(payload.user_id))
+        return service.ingest_text(
+            payload.text, str(payload.user_id), Source.DISCORD
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -55,7 +58,7 @@ def ingest_discord_pdf(
 ) -> list[CommitmentResponse]:
     """Extract commitments from a PDF shared on Discord and persist them."""
     try:
-        return service.ingest_pdf(file, str(user_id))
+        return service.ingest_pdf(file, str(user_id), Source.DISCORD)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -71,7 +74,7 @@ def ingest_discord_image(
 ) -> list[CommitmentResponse]:
     """Extract commitments from an image shared on Discord and persist them."""
     try:
-        return service.ingest_image(file, str(user_id))
+        return service.ingest_image(file, str(user_id), Source.DISCORD)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -87,6 +90,6 @@ def ingest_discord_voice(
 ) -> list[CommitmentResponse]:
     """Extract commitments from a voice message shared on Discord and persist them."""
     try:
-        return service.ingest_voice(file, str(user_id))
+        return service.ingest_voice(file, str(user_id), Source.DISCORD)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

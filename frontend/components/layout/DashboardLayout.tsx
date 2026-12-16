@@ -22,7 +22,7 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
         {/* Page content */}
         <main
           className={cn(
-            "flex-1 overflow-y-auto bg-background p-4 md:p-6",
+            "flex-1 overflow-y-auto bg-background px-4 py-6 md:px-8 md:py-8",
             className
           )}
         >

@@ -1,7 +1,5 @@
 "use client"
 
-import { motion } from "framer-motion"
-import { CheckCircle2, Clock, AlertTriangle, Flame } from "lucide-react"
 import type { AnalyticsData } from "@/lib/analytics"
 
 interface WeeklySummaryCardsProps {
@@ -9,52 +7,31 @@ interface WeeklySummaryCardsProps {
   loading: boolean
 }
 
+/** Renders four stat cards straight into the parent grid. */
 export function WeeklySummaryCards({ analytics }: WeeklySummaryCardsProps) {
-  const a = analytics ?? {
-    completed: 0,
-    pending: 0,
-    overdue: 0,
-    highPriorityCount: 0,
-  }
+  const a = analytics ?? { completed: 0, pending: 0, overdue: 0, highPriorityCount: 0, total: 0 }
+  const of = (n: number) => (a.total ? `${Math.round((n / a.total) * 100)}% of total` : "–")
+
+  const stats = [
+    { label: "Completed", value: a.completed, note: of(a.completed) },
+    { label: "Pending", value: a.pending, note: of(a.pending) },
+    { label: "Overdue", value: a.overdue, note: a.overdue ? "needs a new date" : "none missed", alert: a.overdue > 0 },
+    { label: "High priority", value: a.highPriorityCount, note: of(a.highPriorityCount) },
+  ]
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.4 }}
-      className="rounded-xl border border-border bg-card p-4 md:p-5"
-    >
-      <h3 className="text-sm font-semibold text-foreground mb-4">Weekly Summary</h3>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border-border/60 bg-muted/40 p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <CheckCircle2 className="size-4 text-emerald-500" />
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Completed</span>
-          </div>
-          <p className="text-lg font-bold text-foreground">{a.completed}</p>
+    <>
+      {stats.map((s) => (
+        <div key={s.label} className="rounded-xl border border-border bg-card px-5 py-4">
+          <p className="text-[13px] text-secondary-text">{s.label}</p>
+          <p className="mt-2 text-[28px] font-medium leading-none tracking-[-0.01em] text-foreground tabular">
+            {s.value}
+          </p>
+          <p className={"mt-3 font-mono text-xs " + (s.alert ? "text-destructive" : "text-muted-foreground")}>
+            {s.note}
+          </p>
         </div>
-        <div className="rounded-lg border border-border/60 bg-muted/40 p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Clock className="size-4 text-blue-500" />
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Pending</span>
-          </div>
-          <p className="text-lg font-bold text-foreground">{a.pending}</p>
-        </div>
-        <div className="rounded-lg border border-border/60 bg-muted/40 p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <AlertTriangle className="size-4 text-amber-500" />
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Overdue</span>
-          </div>
-          <p className="text-lg font-bold text-foreground">{a.overdue}</p>
-        </div>
-        <div className="rounded-lg border border-border/60 bg-muted/40 p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Flame className="size-4 text-red-500" />
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground">High Priority</span>
-          </div>
-          <p className="text-lg font-bold text-foreground">{a.highPriorityCount}</p>
-        </div>
-      </div>
-    </motion.div>
+      ))}
+    </>
   )
 }

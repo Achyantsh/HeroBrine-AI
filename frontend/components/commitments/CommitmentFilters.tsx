@@ -111,6 +111,7 @@ export function CommitmentFilters({ filters, onFiltersChange }: CommitmentFilter
             <SelectItem value="all">All Sources</SelectItem>
             <SelectItem value="manual">Manual</SelectItem>
             <SelectItem value="text">Text</SelectItem>
+            <SelectItem value="discord">Discord</SelectItem>
             <SelectItem value="voice">Voice</SelectItem>
             <SelectItem value="image">Image</SelectItem>
             <SelectItem value="pdf">PDF</SelectItem>

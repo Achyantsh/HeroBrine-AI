@@ -118,8 +118,10 @@ export function computeAnalytics(commitments: Commitment[]): AnalyticsData {
 
   const completionRate = commitments.length > 0 ? Math.round((completed / commitments.length) * 100) : 0
   const confidences = commitments.filter((c) => c.ai_confidence != null).map((c) => c.ai_confidence!)
-  const averageConfidence =
-    confidences.length > 0 ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length) : 0
+  // ai_confidence may be stored as 0–1 or 0–100; normalise to a percentage
+  const meanConfidence =
+    confidences.length > 0 ? confidences.reduce((a, b) => a + b, 0) / confidences.length : 0
+  const averageConfidence = Math.round(meanConfidence <= 1 ? meanConfidence * 100 : meanConfidence)
   const highPriorityCount = commitments.filter(
     (c) => c.priority === "high" || c.priority === "critical"
   ).length
@@ -182,30 +184,30 @@ export function computeAnalytics(commitments: Commitment[]): AnalyticsData {
   // Insights
   const insights: string[] = []
   if (commitments.length === 0) {
-    insights.push("You're all caught up 🎉")
+    insights.push("Nothing captured yet")
   } else {
-    insights.push(`You have ${pending} pending commitment${pending !== 1 ? "s" : ""}.`)
+    insights.push(`You have ${pending} pending commitment${pending !== 1 ? "s" : ""}`)
     if (highPriorityCount > 0) {
-      insights.push(`${highPriorityCount} are high priority.`)
+      insights.push(`${highPriorityCount} ${highPriorityCount === 1 ? "is" : "are"} high priority`)
     }
     if (todayCount > 0) {
-      insights.push(`${todayCount} deadline${todayCount !== 1 ? "s" : ""} today.`)
+      insights.push(`${todayCount} deadline${todayCount !== 1 ? "s" : ""} today`)
     }
     if (upcomingThisWeek > 0) {
-      insights.push(`${upcomingThisWeek} due this week.`)
+      insights.push(`${upcomingThisWeek} due in the next 7 days`)
     }
-    insights.push(`Overall completion rate is ${completionRate}%.`)
+    insights.push(`Overall completion rate is ${completionRate}%`)
     if (averageConfidence > 0) {
-      insights.push(`Average AI confidence is ${averageConfidence}%.`)
+      insights.push(`Average extraction confidence is ${averageConfidence}%`)
     }
     if (overdue > 0) {
-      insights.unshift(`⚠️ You have ${overdue} overdue commitment${overdue !== 1 ? "s" : ""}.`)
+      insights.unshift(`${overdue} commitment${overdue !== 1 ? "s are" : " is"} overdue`)
     }
     if (completionRate > 80 && commitments.length > 0) {
-      insights.push("Excellent progress this week.")
+      insights.push("Completion is above 80%")
     }
     if (highPriorityCount >= 3) {
-      insights.push("Focus on your high priority commitments first.")
+      insights.push("Start with the high priority commitments")
     }
   }
 

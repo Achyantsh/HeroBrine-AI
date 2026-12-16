@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 from unittest.mock import MagicMock
 
+from app.models.enums import Source
 import pytest
 from fastapi.testclient import TestClient
 
@@ -76,7 +77,7 @@ class TestTextEndpoint:
 
         assert resp.status_code == 200
         override_service.ingest_text.assert_called_once_with(
-            payload["text"], valid_user_id,
+            payload["text"], valid_user_id, Source.DISCORD,
         )
 
     def test_invalid_uuid_returns_422(
@@ -183,6 +184,7 @@ class TestFileEndpoints:
         assert resp.status_code == 200, f"{route} failed with {resp.status_code}"
         mock_method = getattr(override_service, ingest_method)
         assert mock_method.call_count == 1
+        assert mock_method.call_args.args[-1] == Source.DISCORD
         # First positional arg is the UploadFile, second is the user_id string
         call_args = mock_method.call_args[0]
         assert call_args[1] == valid_user_id

@@ -1,0 +1,8 @@
+{$API_DOMAIN} {
+	encode gzip
+	# voice and PDF uploads; the parsers enforce their own limits
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy backend:8000
+}

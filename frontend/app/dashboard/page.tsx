@@ -1,11 +1,12 @@
 "use client"
 
 import { useState, useCallback } from "react"
+import { motion } from "framer-motion"
 import { useCommitments } from "@/hooks/useCommitments"
 import { DashboardLayout } from "@/components/layout/DashboardLayout"
 import { GreetingHeader } from "@/components/dashboard/GreetingHeader"
 import { AICommandCenter } from "@/components/dashboard/AICommandCenter"
-import { QuickActionsGrid } from "@/components/dashboard/QuickActionsGrid"
+import { NextUpStack } from "@/components/dashboard/NextUpStack"
 import { TodaysCommitments } from "@/components/dashboard/TodaysCommitments"
 import { UpcomingCommitments } from "@/components/dashboard/UpcomingCommitments"
 import { AIInsightsCard } from "@/components/dashboard/AIInsightsCard"
@@ -32,19 +33,27 @@ export default function DashboardPage() {
     setEditOpen(true)
   }, [])
 
-  const handleEditSuccess = useCallback(() => {
-    refresh()
-  }, [refresh])
-
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-7xl space-y-8 pb-8">
-        <GreetingHeader />
-        <AICommandCenter onSuccess={refresh} />
-        <QuickActionsGrid onAction={handleAction} />
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto max-w-[1440px] space-y-8 pb-8"
+      >
+        <GreetingHeader commitments={commitments} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <AICommandCenter onSuccess={refresh} onAction={handleAction} />
+          </div>
+          <NextUpStack commitments={commitments} loading={loading} onOpen={handleEdit} />
+        </div>
+
+        <SummaryCards commitments={commitments} />
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
             <TodaysCommitments
               commitments={commitments}
               loading={loading}
@@ -58,13 +67,11 @@ export default function DashboardPage() {
               onRefresh={refresh}
             />
           </div>
-
-          <div className="space-y-6">
-            <SummaryCards commitments={commitments} />
-            <AIInsightsCard />
+          <div>
+            <AIInsightsCard commitments={commitments} loading={loading} />
           </div>
         </div>
-      </div>
+      </motion.div>
 
       <UploadDialog
         open={uploadOpen}
@@ -77,7 +84,7 @@ export default function DashboardPage() {
         commitment={editCommitment}
         open={editOpen}
         onOpenChange={setEditOpen}
-        onSuccess={handleEditSuccess}
+        onSuccess={refresh}
       />
     </DashboardLayout>
   )
