@@ -45,6 +45,7 @@ export function PriorityDot({
 const sourceLabel: Record<Source, string> = {
   manual: "added by hand",
   text: "from a message",
+  discord: "from Discord",
   voice: "from a voice note",
   image: "from an image",
   pdf: "from a PDF",

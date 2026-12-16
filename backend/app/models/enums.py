@@ -44,6 +44,8 @@ class Source(str, Enum):
     """Sources from which a commitment can originate."""
 
     MANUAL = "manual"
+    TEXT = "text"
+    DISCORD = "discord"
     EMAIL = "email"
     WHATSAPP = "whatsapp"
     PDF = "pdf"

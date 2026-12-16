@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from fastapi import Depends, UploadFile
 from sqlalchemy import text as sql_text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.ai.extractor import CommitmentExtractor
@@ -17,6 +18,7 @@ from app.ai.mapper import to_commitments
 from app.parsers.image_parser import ImageParser
 from app.parsers.pdf_parser import PDFParser
 from app.parsers.voice_parser import VoiceParser
+from app.models.enums import Source
 from app.schemas.ai import AICommitment
 from app.schemas.ai import AIExtractResponse
 from app.schemas.commitment import CommitmentResponse
@@ -97,6 +99,7 @@ class AIIngestionService:
         self,
         text: str,
         user_id: str,
+        source: Source = Source.TEXT,
     ) -> list[CommitmentResponse]:
         """Extract and persist commitments from text."""
 
@@ -108,12 +111,14 @@ class AIIngestionService:
         return self._persist_extracted_commitments(
             extracted.commitments,
             user_id,
+            source,
         )
 
     def ingest_pdf(
         self,
         file: UploadFile,
         user_id: str,
+        source: Source = Source.PDF,
     ) -> list[CommitmentResponse]:
         """Extract and persist commitments from a PDF."""
 
@@ -121,12 +126,13 @@ class AIIngestionService:
 
         text = self.pdf_parser.extract_text(file.file)
 
-        return self.ingest_text(text, user_id)
+        return self.ingest_text(text, user_id, source)
 
     def ingest_image(
         self,
         file: UploadFile,
         user_id: str,
+        source: Source = Source.IMAGE,
     ) -> list[CommitmentResponse]:
         """Extract and persist commitments directly from an image."""
 
@@ -152,12 +158,14 @@ class AIIngestionService:
         return self._persist_extracted_commitments(
             ai_commitments,
             user_id,
+            source,
         )
 
     def ingest_voice(
         self,
         file: UploadFile,
         user_id: str,
+        source: Source = Source.VOICE,
     ) -> list[CommitmentResponse]:
         """Extract and persist commitments from audio."""
 
@@ -165,16 +173,19 @@ class AIIngestionService:
 
         text = self.voice_parser.extract_text(file.file)
 
-        return self.ingest_text(text, user_id)
+        return self.ingest_text(text, user_id, source)
 
     def _persist_extracted_commitments(
         self,
         commitments: list[AICommitment],
         user_id: str,
+        source: Source,
     ) -> list[CommitmentResponse]:
         """Convert AI results and persist them for the given user."""
 
         domain_commitments = to_commitments(commitments)
+        for commitment in domain_commitments:
+            commitment.source = source
 
         return self.commitment_service.create_many_commitments(
             domain_commitments,
@@ -184,14 +195,19 @@ class AIIngestionService:
     def _get_user_timezone(self, user_id: str) -> str:
         """Return the user's IANA timezone from the profiles table."""
 
-        result = self.db.execute(
-            sql_text(
-                "SELECT timezone FROM public.profiles "
-                "WHERE id = :user_id"
-            ),
-            {"user_id": user_id},
-        )
-        timezone_name = result.scalar_one_or_none()
+        # shortcut: profiles lives in Supabase, not always in this DB; falls back
+        # to UTC when the table is missing. Upgrade to a Supabase REST lookup.
+        try:
+            with self.db.begin_nested():
+                timezone_name = self.db.execute(
+                    sql_text(
+                        "SELECT timezone FROM public.profiles "
+                        "WHERE id = :user_id"
+                    ),
+                    {"user_id": user_id},
+                ).scalar_one_or_none()
+        except SQLAlchemyError:
+            return "UTC"
 
         if isinstance(timezone_name, str) and timezone_name.strip():
             return timezone_name.strip()

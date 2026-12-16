@@ -12,6 +12,7 @@ export type Category =
 export type Source =
   | "manual"
   | "text"
+  | "discord"
   | "voice"
   | "image"
   | "pdf";
