@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import {
   Bell,
-  CheckCircle2,
+  Check,
   Clock3,
   Loader2,
+  Monitor,
   Moon,
   Settings,
   Sun,
@@ -16,7 +17,10 @@ import { toast } from "sonner"
 import { DashboardLayout } from "@/components/layout/DashboardLayout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { IconSwap, Segmented, Switch } from "@/components/ui/motion"
 import { supabase } from "@/lib/supabase"
+
+const noop = () => () => {}
 
 type ProfileSettings = {
   id: string
@@ -25,7 +29,15 @@ type ProfileSettings = {
 }
 
 export default function SettingsPage() {
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme, theme, setTheme } = useTheme()
+  // theme is unknown on the server; render the picker unselected until mounted
+  const mounted = useSyncExternalStore(noop, () => true, () => false)
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    if (!saved) return
+    const id = setTimeout(() => setSaved(false), 1600)
+    return () => clearTimeout(id)
+  }, [saved])
 
   const [profile, setProfile] = useState<ProfileSettings | null>(null)
   const [timezone, setTimezone] = useState("UTC")
@@ -114,6 +126,7 @@ export default function SettingsPage() {
       setTimezone(data.timezone)
       setNotificationsEnabled(data.notifications_enabled)
 
+      setSaved(true)
       toast.success("Settings saved successfully.")
     } catch (error) {
       console.error("Failed to save settings:", error)
@@ -169,37 +182,17 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Button
-              type="button"
-              variant={resolvedTheme === "light" ? "default" : "outline"}
-              onClick={() => setTheme("light")}
-              className="justify-start gap-2"
-            >
-              <Sun className="size-4" />
-              Light
-            </Button>
-
-            <Button
-              type="button"
-              variant={resolvedTheme === "dark" ? "default" : "outline"}
-              onClick={() => setTheme("dark")}
-              className="justify-start gap-2"
-            >
-              <Moon className="size-4" />
-              Dark
-            </Button>
-
-            <Button
-              type="button"
-              variant={resolvedTheme !== "light" && resolvedTheme !== "dark" ? "default" : "outline"}
-              onClick={() => setTheme("system")}
-              className="justify-start gap-2"
-            >
-              <Settings className="size-4" />
-              System
-            </Button>
-          </div>
+          <Segmented
+            label="Theme"
+            className="w-full sm:w-auto"
+            value={mounted ? (theme as "light" | "dark" | "system") : undefined}
+            onChange={setTheme}
+            options={[
+              { value: "light", label: "Light", icon: Sun },
+              { value: "dark", label: "Dark", icon: Moon },
+              { value: "system", label: "System", icon: Monitor },
+            ]}
+          />
         </section>
 
         <section className="rounded-xl border border-border bg-card p-6">
@@ -264,23 +257,11 @@ export default function SettingsPage() {
               </p>
             </div>
 
-            <Button
-              type="button"
-              variant={notificationsEnabled ? "default" : "outline"}
-              size="sm"
-              onClick={() => setNotificationsEnabled((current) => !current)}
-              className="min-w-28 gap-2"
-              aria-pressed={notificationsEnabled}
-            >
-              {notificationsEnabled ? (
-                <>
-                  <CheckCircle2 className="size-4" />
-                  Enabled
-                </>
-              ) : (
-                "Disabled"
-              )}
-            </Button>
+            <Switch
+              checked={notificationsEnabled}
+              onCheckedChange={setNotificationsEnabled}
+              label="Commitment notifications"
+            />
           </div>
         </section>
 
@@ -290,14 +271,12 @@ export default function SettingsPage() {
             onClick={handleSave}
             disabled={saving || !profile}
           >
-            {saving ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              "Save Settings"
+            {(saving || saved) && (
+              <IconSwap swapKey={saving ? "busy" : "done"}>
+                {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+              </IconSwap>
             )}
+            {saving ? "Saving" : saved ? "Saved" : "Save settings"}
           </Button>
         </div>
       </div>

@@ -163,7 +163,7 @@ export function EditCommitmentDialog({
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-foreground">Deadline</label>
             <Popover>
-              <PopoverTrigger>
+              <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="w-full justify-start gap-2 text-left font-normal">
                   <CalendarIcon className="size-4" />
                   {deadline ? format(deadline, "PPP") : "Pick a date"}

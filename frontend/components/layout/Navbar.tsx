@@ -78,8 +78,16 @@ export function Navbar({ className }: { className?: string }) {
               aria-label="Toggle theme"
             >
               {/* CSS picks the icon so server and client HTML match */}
-              <Sun className="hidden size-4 dark:block" strokeWidth={1.5} />
-              <Moon className="size-4 dark:hidden" strokeWidth={1.5} />
+              <span className="relative size-4">
+                <Sun
+                  className="absolute inset-0 size-4 scale-50 opacity-0 blur-[3px] transition-[opacity,scale,filter] duration-200 ease-out-soft dark:scale-100 dark:opacity-100 dark:blur-none"
+                  strokeWidth={1.5}
+                />
+                <Moon
+                  className="absolute inset-0 size-4 transition-[opacity,scale,filter] duration-200 ease-out-soft dark:scale-50 dark:opacity-0 dark:blur-[3px]"
+                  strokeWidth={1.5}
+                />
+              </span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Toggle theme</TooltipContent>
