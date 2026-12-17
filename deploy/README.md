@@ -1,4 +1,4 @@
-# Deploying HeroBrine on an Oracle Cloud Always Free VM
+# Deploying HeroBrine on a Google Cloud free-tier VM
 
 One VM runs three containers: **Caddy** (free HTTPS), the **FastAPI backend** and the **Discord bot**.
 The database is your existing **Supabase** project's Postgres. The frontend stays on Vercel.
@@ -23,46 +23,49 @@ The backend reads `public.profiles` through `DATABASE_URL`, so the `commitments`
 
 ## 2. Create the VM
 
-1. Sign up at cloud.oracle.com (a card is needed to verify; Always Free resources are not charged).
-2. **Compute → Instances → Create instance**
-   - Image: **Ubuntu 24.04**
-   - Shape: **Ampere (VM.Standard.A1.Flex)**, 2 OCPU / 12 GB RAM (the free allowance is 4 OCPU / 24 GB in total)
-   - Add your SSH public key, keep "Assign a public IPv4 address" on.
-   - If it says "Out of capacity", try another availability domain or try again later.
-3. Note the **public IP**.
+The free tier includes one **e2-micro** VM per billing account, as long as you keep to the settings below.
 
-## 3. Open ports 80 and 443
+1. Set up billing: console.cloud.google.com → **Billing** → create a billing account. In India, **UPI** works as the payment method. Nothing is charged while you stay in the free tier and your credits.
+2. Claim your Google AI Pro credits ($10 a month): activate your Google Developer Program profile with the account that has the subscription, then claim the credits in Google AI Studio and link them to this billing account.
+3. **Compute Engine → VM instances → Create instance**
+   - Region: **us-central1**, **us-west1** or **us-east1** (other regions aren't free)
+   - Machine type: **e2-micro**
+   - Boot disk: **Ubuntu 24.04 LTS**, **Standard persistent disk**, 30 GB (the default "Balanced" disk isn't free)
+   - Firewall: tick **Allow HTTP traffic** and **Allow HTTPS traffic**
+4. Note the **External IP**. It stays the same while the VM runs. If you ever stop the VM, it can change. To prevent that, reserve it under **VPC network → IP addresses → Reserve** (the credits cover it).
 
-Both of these are needed; missing the second one is the usual reason HTTPS never comes up.
+## 3. Add swap
 
-1. **Oracle firewall:** Instance → Subnet → Default Security List → **Add Ingress Rules**:
-   source `0.0.0.0/0`, TCP, destination ports `80,443`.
-2. **Ubuntu firewall** (on the VM):
+The e2-micro has 1 GB of RAM, which is tight for the backend, Whisper and the bot together. Swap lets it handle a voice note without crashing.
+Open the VM with the **SSH** button in the console, then run:
 
-   ```bash
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-   sudo netfilter-persistent save
-   ```
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h    # Swap should show 2.0Gi
+```
+
+Ports 80 and 443 were opened by the two firewall checkboxes in step 2. Google's Ubuntu image has no extra firewall to change.
 
 ## 4. Install Docker and get the code
 
+In the VM's SSH window:
+
 ```bash
-ssh ubuntu@<public-ip>
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu && exit   # log out and back in so the group applies
-git clone https://github.com/<you>/HeroBrine-AI.git && cd HeroBrine-AI
+sudo usermod -aG docker $USER && exit   # close the window and click SSH again so the group applies
+git clone https://github.com/Achyantsh/HeroBrine-AI.git && cd HeroBrine-AI
 ```
 
-(For a private repo, use a GitHub deploy key or `gh auth login`.)
 
 ## 5. Add the secrets
 
-Copy your env files from your PC (they are git-ignored, so they don't come with the clone):
+Your env files are git-ignored, so they don't come with the clone. Upload them from your PC with the SSH window's **Upload file** button (top right). It saves to your home folder, so upload `backend\.env` and move it, then do the same for `discord_bot\.env`:
 
-```powershell
-scp backend\.env ubuntu@<public-ip>:~/HeroBrine-AI/backend/.env
-scp discord_bot\.env ubuntu@<public-ip>:~/HeroBrine-AI/discord_bot/.env
+```bash
+mv ~/.env ~/HeroBrine-AI/backend/.env          # after uploading backend\.env
+mv ~/.env ~/HeroBrine-AI/discord_bot/.env      # after uploading discord_bot\.env
 ```
 
 Then on the VM, check these values:
@@ -91,7 +94,7 @@ docker compose logs -f        # Ctrl+C to stop following
 curl https://$(grep API_DOMAIN .env | cut -d= -f2)/health    # {"status":"ok"}
 ```
 
-The first build takes several minutes (Whisper and PDF libraries). The first voice upload downloads the Whisper model once.
+The first build takes 10–15 minutes on an e2-micro (Whisper and PDF libraries). The first voice upload downloads the Whisper model once.
 
 ## 7. Point the frontend at it
 
@@ -113,4 +116,5 @@ New migrations: run `alembic upgrade head` (step 1) before or after, as the migr
 
 - Containers restart on crash and after a VM reboot (`restart: unless-stopped`).
 - Supabase Free pauses a project after a week with no database activity; normal use keeps it awake.
-- Oracle may reclaim Always Free instances it considers idle; real traffic and the bot's connection count as use.
+- Free tier limits: one e2-micro, 30 GB standard disk, 1 GB of outbound traffic a month (to most places). Usage beyond that is taken from your monthly credits first. Check **Billing → Reports** after the first week.
+- If the backend restarts when processing voice notes (`docker compose logs backend` shows it being killed), switch the machine type to **e2-small** (2 GB, about $12 a month, mostly covered by the credits).
