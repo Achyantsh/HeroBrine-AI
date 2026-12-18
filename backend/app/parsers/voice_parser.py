@@ -1,98 +1,76 @@
 """Voice transcription utilities.
 
-This module provides speech-to-text parsing for uploaded audio files.
+Speech-to-text runs on Gemini instead of a local Whisper model, so the
+backend fits in a 512 MB container (Whisper alone needed ~270 MB).
 """
 
 from __future__ import annotations
 
-import os
-import tempfile
-from functools import lru_cache
+import mimetypes
 from typing import BinaryIO
 
-from faster_whisper import WhisperModel
+from google import genai
+from google.genai import types
+
+from app.core.config import settings
+
+# Extensions Gemini accepts but mimetypes may not know (or maps oddly).
+_AUDIO_MIME_BY_EXTENSION = {
+    ".mp3": "audio/mp3",
+    ".wav": "audio/wav",
+    ".m4a": "audio/mp4",
+    ".ogg": "audio/ogg",
+    ".flac": "audio/flac",
+}
+
+_TRANSCRIBE_PROMPT = (
+    "Transcribe the speech in this audio word for word, in its original "
+    "language. Return only the transcript. If there is no speech, return "
+    "an empty response."
+)
 
 
-@lru_cache(maxsize=1)
-def _get_whisper_model(model_size: str = "base") -> WhisperModel:
-    """Return a singleton Whisper model instance.
+def audio_mime_type(filename: str | None, content_type: str | None) -> str:
+    """Pick the MIME type to send to Gemini for an uploaded audio file."""
 
-    Args:
-        model_size: Name of the Whisper model size.
+    if content_type and content_type.startswith("audio/"):
+        return content_type
 
-    Returns:
-        A cached ``WhisperModel`` instance.
-    """
+    name = (filename or "").lower()
+    for extension, mime_type in _AUDIO_MIME_BY_EXTENSION.items():
+        if name.endswith(extension):
+            return mime_type
 
-    return WhisperModel(
-    model_size,
-    device="cpu",
-    compute_type="int8",
-    )
+    return mimetypes.guess_type(name)[0] or "audio/mpeg"
 
 
 class VoiceParser:
-    """Extract plain text from audio files using Faster-Whisper."""
+    """Extract plain text from audio files using Gemini."""
 
-    def __init__(self, model_size: str = "base") -> None:
-        """Initialize the parser with a singleton Whisper model.
+    def __init__(self) -> None:
+        self.client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
 
-        Args:
-            model_size: Whisper model size to load. Defaults to ``"base"``.
-        """
-
-        self.model = _get_whisper_model(model_size)
-
-    def extract_text(self, file: BinaryIO) -> str:
+    def extract_text(self, file: BinaryIO, mime_type: str) -> str:
         """Transcribe speech from an uploaded audio stream.
-
-        The input stream is copied to a temporary file before transcription.
-        The temporary file is always removed, even when transcription fails.
-
-        Args:
-            file: Binary file-like object containing audio data.
-
-        Returns:
-            The transcribed text.
 
         Raises:
             ValueError: If no speech is detected in the audio.
         """
 
-        temp_path = self._write_temp_audio(file)
-
-        try:
-            segments, _ = self.model.transcribe(temp_path)
-            texts: list[str] = []
-
-            for segment in segments:
-                segment_text = segment.text.strip()
-                if segment_text:
-                    texts.append(segment_text)
-
-            if not texts:
-                raise ValueError("No speech detected in audio.")
-
-            return " ".join(texts)
-        finally:
-            if os.path.exists(temp_path):
-                os.remove(temp_path)
-
-    @staticmethod
-    def _write_temp_audio(file: BinaryIO) -> str:
-        """Persist uploaded audio to a temporary file and return its path.
-
-        Args:
-            file: Binary file-like object containing audio data.
-
-        Returns:
-            Absolute path to the temporary audio file.
-        """
-
         if hasattr(file, "seek"):
             file.seek(0)
 
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".tmp") as temp_file:
-            data = file.read()
-            temp_file.write(data)
-            return temp_file.name
+        response = self.client.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=[
+                types.Part.from_bytes(data=file.read(), mime_type=mime_type),
+                _TRANSCRIBE_PROMPT,
+            ],
+            config=types.GenerateContentConfig(temperature=0),
+        )
+
+        text = (response.text or "").strip()
+        if not text:
+            raise ValueError("No speech detected in audio.")
+
+        return text

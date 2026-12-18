@@ -1,0 +1,26 @@
+# Render Blueprint: the API and the Discord bot in one free web service.
+# Setup steps: deploy/RENDER.md
+services:
+  - type: web
+    name: herobrine-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      # sync: false = Render asks for the value when you create the service
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: HEROBRINE_INTERNAL_API_KEY
+        sync: false
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
