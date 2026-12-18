@@ -1,5 +1,7 @@
 # Deploying HeroBrine on a Google Cloud free-tier VM
 
+> No card, or can't make the ₹1,000 prepayment Google Cloud asks for in India? Use [RENDER.md](RENDER.md) instead: free, no card.
+
 One VM runs three containers: **Caddy** (free HTTPS), the **FastAPI backend** and the **Discord bot**.
 The database is your existing **Supabase** project's Postgres. The frontend stays on Vercel.
 
@@ -36,7 +38,7 @@ The free tier includes one **e2-micro** VM per billing account, as long as you k
 
 ## 3. Add swap
 
-The e2-micro has 1 GB of RAM, which is tight for the backend, Whisper and the bot together. Swap lets it handle a voice note without crashing.
+The e2-micro has 1 GB of RAM, which is tight for the backend and the bot together. Swap gives it headroom when a large PDF comes in.
 Open the VM with the **SSH** button in the console, then run:
 
 ```bash
@@ -94,7 +96,7 @@ docker compose logs -f        # Ctrl+C to stop following
 curl https://$(grep API_DOMAIN .env | cut -d= -f2)/health    # {"status":"ok"}
 ```
 
-The first build takes 10–15 minutes on an e2-micro (Whisper and PDF libraries). The first voice upload downloads the Whisper model once.
+The first build takes several minutes on an e2-micro (PDF and Google libraries).
 
 ## 7. Point the frontend at it
 

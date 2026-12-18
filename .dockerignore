@@ -1,0 +1,16 @@
+# Only used by deploy/render.Dockerfile (repo-root build context).
+# Send just what that image needs; never secrets, venvs or the frontend.
+*
+!backend/requirements.txt
+!backend/alembic.ini
+!backend/app
+!discord_bot
+!deploy/render-start.sh
+**/.env
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/tests
+discord_bot/Dockerfile
+discord_bot/.dockerignore
