@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { CommitmentCard } from "@/components/commitments/CommitmentCard"
 import { CommitmentFilters, type Filters } from "@/components/commitments/CommitmentFilters"
 import { EditCommitmentDialog } from "@/components/commitments/EditCommitmentDialog"
+import { UploadDialog } from "@/components/upload/UploadDialog"
 import { useCommitments } from "@/hooks/useCommitments"
 import type { Commitment } from "@/types/commitment"
 
@@ -24,6 +25,7 @@ export default function CommitmentsPage() {
 
   const [editCommitment, setEditCommitment] = useState<Commitment | null>(null)
   const [editOpen, setEditOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
 
   const [filters, setFilters] = useState<Filters>({
     search: "",
@@ -123,7 +125,7 @@ export default function CommitmentsPage() {
               {filteredCommitments.length} of {commitments.length}
             </span>
           </div>
-          <Button size="sm" className="gap-1.5">
+          <Button size="sm" className="gap-1.5" onClick={() => setAddOpen(true)}>
             <Plus className="size-4" />
             Add Commitment
           </Button>
@@ -212,6 +214,13 @@ export default function CommitmentsPage() {
       </motion.div>
 
       {/* Edit dialog */}
+      <UploadDialog
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        defaultTab="manual"
+        onSuccess={refresh}
+      />
+
       <EditCommitmentDialog
         commitment={editCommitment}
         open={editOpen}
