@@ -9,9 +9,9 @@ from __future__ import annotations
 import mimetypes
 from typing import BinaryIO
 
-from google import genai
 from google.genai import types
 
+from app.ai.retry import make_genai_client
 from app.core.config import settings
 
 # Extensions Gemini accepts but mimetypes may not know (or maps oddly).
@@ -48,7 +48,7 @@ class VoiceParser:
     """Extract plain text from audio files using Gemini."""
 
     def __init__(self) -> None:
-        self.client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
+        self.client = make_genai_client()
 
     def extract_text(self, file: BinaryIO, mime_type: str) -> str:
         """Transcribe speech from an uploaded audio stream.

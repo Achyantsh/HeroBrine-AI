@@ -8,7 +8,9 @@ from __future__ import annotations
 from functools import lru_cache
 
 import google.generativeai as genai
+from google.api_core import exceptions as core_exceptions
 
+from app.ai.retry import LEGACY_RETRY, AIBusyError
 from app.core.config import settings
 
 
@@ -40,13 +42,22 @@ class GeminiClient:
         """Generate text from Gemini."""
 
         try:
-            response = self._model.generate_content(prompt)
+            response = self._model.generate_content(
+                prompt, request_options={"retry": LEGACY_RETRY}
+            )
 
             text = getattr(response, "text", None)
             if text:
                 return text.strip()
 
             return self._extract_text_from_response(response)
+
+        except (
+            core_exceptions.RetryError,
+            core_exceptions.ServiceUnavailable,
+            core_exceptions.TooManyRequests,
+        ) as exc:
+            raise AIBusyError(str(exc)) from exc
 
         except Exception as exc:
             raise RuntimeError(

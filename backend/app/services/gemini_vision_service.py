@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from google import genai
 from google.genai import types
 
+from app.ai.retry import make_genai_client
 from app.ai.prompt_builder import (
     build_image_commitment_prompt,
 )
@@ -15,9 +15,7 @@ from app.schemas.ai_extraction import (
 
 class GeminiVisionService:
     def __init__(self) -> None:
-        self.client = genai.Client(
-            api_key=settings.GEMINI_API_KEY.strip()
-        )
+        self.client = make_genai_client()
 
     def extract_commitments(
         self,
