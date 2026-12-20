@@ -251,7 +251,7 @@ flowchart TB
     AIS --> TXT[Text Extraction]
     AIS --> IMG[Gemini Vision]
     AIS --> PDF[PDF Parser]
-    AIS --> VOI[Faster Whisper]
+    AIS --> VOI[Gemini transcription]
 
     TXT --> GEM[Google Gemini]
     IMG --> GEM
@@ -338,7 +338,7 @@ PDF upload
 
 ```text
 Audio upload
-→ Faster Whisper transcription
+→ Gemini transcription
 → Gemini
 → Structured commitments
 → PostgreSQL
@@ -365,7 +365,7 @@ Audio upload
 | Profile Storage | Supabase PostgreSQL with RLS |
 | AI | Google Gemini 2.5 Flash |
 | Image Understanding | Gemini Vision |
-| Voice Transcription | Faster Whisper |
+| Voice Transcription | Gemini |
 | PDF Processing | Python PDF parser |
 | Discord Integration | discord.py |
 | Frontend Deployment | Vercel |

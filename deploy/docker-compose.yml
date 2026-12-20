@@ -7,8 +7,6 @@ services:
     build: ../backend
     env_file: ../backend/.env
     restart: unless-stopped
-    volumes:
-      - model-cache:/home/app/.cache   # Whisper model downloads once, survives rebuilds
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
@@ -42,5 +40,4 @@ services:
       - backend
 
 volumes:
-  model-cache:
   caddy-data:

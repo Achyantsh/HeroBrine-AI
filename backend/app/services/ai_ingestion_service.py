@@ -17,7 +17,7 @@ from app.ai.gemini_client import get_gemini_client
 from app.ai.mapper import to_commitments
 from app.parsers.image_parser import ImageParser
 from app.parsers.pdf_parser import PDFParser
-from app.parsers.voice_parser import VoiceParser
+from app.parsers.voice_parser import VoiceParser, audio_mime_type
 from app.models.enums import Source
 from app.schemas.ai import AICommitment
 from app.schemas.ai import AIExtractResponse
@@ -171,7 +171,10 @@ class AIIngestionService:
 
         self._validate_voice_upload(file)
 
-        text = self.voice_parser.extract_text(file.file)
+        text = self.voice_parser.extract_text(
+            file.file,
+            audio_mime_type(file.filename, file.content_type),
+        )
 
         return self.ingest_text(text, user_id, source)
 
