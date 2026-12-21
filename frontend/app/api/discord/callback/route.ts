@@ -1,6 +1,7 @@
 import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 
+import { createSupabaseAdminClient } from "@/lib/supabase/admin"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 
 interface DiscordTokenResponse {
@@ -139,8 +140,16 @@ export async function GET(request: NextRequest) {
     const discordUser: DiscordUserResponse = await userResponse.json()
     const discordId = discordUser.id
 
+    // Steps 6-7 need the secret key: the database refuses discord_id writes from
+    // browser sessions, and RLS would hide other users' rows from the check.
+    const admin = createSupabaseAdminClient()
+    if (!admin) {
+      console.error("SUPABASE_SECRET_KEY is not set; cannot link Discord accounts")
+      return redirectToProfile(request, "database_error")
+    }
+
     // 6. Check if this Discord ID is already linked to another HeroBrine user.
-    const { data: existingProfile } = await supabase
+    const { data: existingProfile } = await admin
       .from("profiles")
       .select("id")
       .eq("discord_id", discordId)
@@ -151,7 +160,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 7. Update profiles.discord_id for the current authenticated user.
-    const { error: updateError } = await supabase
+    const { error: updateError } = await admin
       .from("profiles")
       .update({ discord_id: discordId })
       .eq("id", user.id)
