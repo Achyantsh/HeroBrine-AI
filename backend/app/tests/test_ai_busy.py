@@ -62,6 +62,10 @@ def test_oversized_upload_is_rejected() -> None:
         AIIngestionService._validate_pdf_upload(
             UploadFile(io.BytesIO(b""), filename="a.pdf", size=MAX_UPLOAD_BYTES + 1)
         )
+    with pytest.raises(ValueError, match="too large"):
+        AIIngestionService._validate_image_upload(
+            UploadFile(io.BytesIO(b""), filename="a.png", size=MAX_UPLOAD_BYTES + 1)
+        )
     AIIngestionService._validate_voice_upload(
         UploadFile(io.BytesIO(b""), filename="ok.mp3", size=1024)
     )

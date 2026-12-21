@@ -240,6 +240,8 @@ class AIIngestionService:
     def _validate_image_upload(file: UploadFile) -> None:
         """Validate that the uploaded file is a supported image."""
 
+        _reject_oversized(file)
+
         allowed_extensions = {
             ".png",
             ".jpg",

@@ -17,7 +17,7 @@ import {
   CheckCircle2,
   Loader2,
 } from "lucide-react"
-import { useDropzone } from "react-dropzone"
+import { useDropzone, type FileRejection } from "react-dropzone"
 import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
@@ -47,6 +47,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
+
+// same limit as MAX_UPLOAD_BYTES in the backend's ai_ingestion_service.py
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+const TOO_LARGE = "File is too large. The limit is 20 MB."
+
+function showRejection([rejection]: FileRejection[]) {
+  const error = rejection.errors[0]
+  toast.error(error.code === "file-too-large" ? TOO_LARGE : error.message)
+}
 
 interface UploadDialogProps {
   open: boolean
@@ -110,6 +119,8 @@ function PdfTab({ onSuccess }: { onSuccess?: () => void }) {
     onDrop,
     accept: { "application/pdf": [".pdf"] },
     multiple: false,
+    maxSize: MAX_UPLOAD_BYTES,
+    onDropRejected: showRejection,
   })
 
   async function uploadPdf() {
@@ -159,7 +170,7 @@ function PdfTab({ onSuccess }: { onSuccess?: () => void }) {
         >
           <input {...getInputProps()} />
           <FileUp className="size-10 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Drag PDF here or click to browse</p>
+          <p className="text-sm text-muted-foreground">Drag PDF here or click to browse (up to 20 MB)</p>
         </div>
       )}
       <div className="flex justify-end">
@@ -196,6 +207,8 @@ function ImageTab({ onSuccess }: { onSuccess?: () => void }) {
     onDrop,
     accept: { "image/*": [".png", ".jpg", ".jpeg", ".webp"] },
     multiple: false,
+    maxSize: MAX_UPLOAD_BYTES,
+    onDropRejected: showRejection,
   })
 
   function clearImage() {
@@ -277,7 +290,7 @@ function ImageTab({ onSuccess }: { onSuccess?: () => void }) {
           <div className="text-center">
             <p className="text-sm font-medium text-foreground">Upload Image</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Drag & drop a screenshot or photo, or click to browse
+              Drag & drop a screenshot or photo, or click to browse (up to 20 MB)
             </p>
           </div>
         </div>
@@ -331,6 +344,10 @@ function VoiceTab({ onSuccess }: { onSuccess?: () => void }) {
 
   const uploadVoice = async () => {
     if (!audioBlob) return
+    if (audioBlob.size > MAX_UPLOAD_BYTES) {
+      toast.error(TOO_LARGE)
+      return
+    }
     setUploading(true)
     try {
       const formData = new FormData()
