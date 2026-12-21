@@ -5,6 +5,7 @@ import { CalendarDays, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { CommitmentActionsMenu } from "@/components/commitments/CommitmentActionsMenu"
+import { CompleteToggle } from "@/components/commitments/CompleteToggle"
 import type { Commitment } from "@/types/commitment"
 
 const priorityColors: Record<string, string> = {
@@ -79,16 +80,7 @@ export function CommitmentCard({ commitment, index, onEdit, onRefresh }: Commitm
         isCompleted && "opacity-60"
       )}
     >
-      {/* Status indicator */}
-      <div
-        className={cn(
-          "mt-1.5 size-2.5 shrink-0 rounded-full",
-          commitment.status === "completed" && "bg-emerald-500",
-          commitment.status === "in_progress" && "bg-blue-500",
-          commitment.status === "pending" && "bg-muted-foreground/30",
-          commitment.status === "cancelled" && "bg-muted-foreground/20"
-        )}
-      />
+      <CompleteToggle commitment={commitment} onRefresh={onRefresh} />
 
       {/* Content */}
       <div className="flex-1 min-w-0 space-y-1.5">

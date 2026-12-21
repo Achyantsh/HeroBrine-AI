@@ -11,8 +11,7 @@ export function useCommitments() {
 
   async function fetchCommitments() {
     try {
-      setLoading(true);
-
+      // loading covers the first load only: a refresh keeps the list on screen
       const data = await commitmentService.getAll();
 
       setCommitments(data);

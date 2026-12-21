@@ -28,6 +28,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
+import { playCompleteSound } from "@/lib/completeSound"
 import { commitmentService } from "@/services/commitmentService"
 import type { Commitment } from "@/types/commitment"
 
@@ -53,6 +54,7 @@ export function CommitmentActionsMenu({
 
   const handleStatusChange = async () => {
     setWorking(true)
+    if (statusAction.status === "completed") playCompleteSound()
     try {
       await commitmentService.updateStatus(commitment.id, statusAction.status)
       toast.success(`Commitment marked as ${statusAction.status}.`)

@@ -148,7 +148,7 @@ export default function CommitmentsPage() {
                 key={i}
                 className="flex items-start gap-4 rounded-xl border border-border/60 bg-card p-4 animate-pulse"
               >
-                <div className="size-2.5 rounded-full bg-muted mt-1.5" />
+                <div className="size-5 rounded-full bg-muted" />
                 <div className="flex-1 space-y-2">
                   <div className="flex gap-2">
                     <div className="h-4 w-48 rounded bg-muted" />
