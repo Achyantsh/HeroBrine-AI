@@ -48,3 +48,20 @@ def test_genai_client_retries_overloads() -> None:
     retry = make_genai_client()._api_client._http_options.retry_options
     assert retry.attempts > 1
     assert {429, 503} <= set(retry.http_status_codes)
+
+
+def test_oversized_upload_is_rejected() -> None:
+    from fastapi import UploadFile
+
+    from app.services.ai_ingestion_service import AIIngestionService, MAX_UPLOAD_BYTES
+
+    big = UploadFile(io.BytesIO(b""), filename="talk.mp3", size=MAX_UPLOAD_BYTES + 1)
+    with pytest.raises(ValueError, match="too large"):
+        AIIngestionService._validate_voice_upload(big)
+    with pytest.raises(ValueError, match="too large"):
+        AIIngestionService._validate_pdf_upload(
+            UploadFile(io.BytesIO(b""), filename="a.pdf", size=MAX_UPLOAD_BYTES + 1)
+        )
+    AIIngestionService._validate_voice_upload(
+        UploadFile(io.BytesIO(b""), filename="ok.mp3", size=1024)
+    )

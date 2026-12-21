@@ -221,6 +221,8 @@ class AIIngestionService:
     def _validate_pdf_upload(file: UploadFile) -> None:
         """Validate that the uploaded file is a PDF."""
 
+        _reject_oversized(file)
+
         allowed_types = {
             "application/pdf",
             "application/x-pdf",
@@ -271,6 +273,8 @@ class AIIngestionService:
     def _validate_voice_upload(file: UploadFile) -> None:
         """Validate that the uploaded file is audio."""
 
+        _reject_oversized(file)
+
         allowed_extensions = {
             ".mp3",
             ".wav",
@@ -293,6 +297,15 @@ class AIIngestionService:
             return
 
         raise ValueError("Invalid audio file.")
+
+
+# Gemini takes inline files up to ~20 MB per request; larger ones would fail there anyway.
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+def _reject_oversized(file: UploadFile) -> None:
+    if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+        raise ValueError("File is too large. The limit is 20 MB.")
 
 
 def get_ai_ingestion_service(

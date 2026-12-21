@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
+  DialogClose,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -603,7 +604,9 @@ function ManualTab({ onSuccess }: { onSuccess?: () => void }) {
           {isValid ? "Ready to save" : "Title is required"}
         </Badge>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">Cancel</Button>
+          <DialogClose asChild>
+            <Button variant="outline" size="sm">Cancel</Button>
+          </DialogClose>
           <Button size="sm" disabled={!isValid} className="gap-1.5" onClick={saveCommitment}>
             <CheckCircle2 className="size-4" />
             Save Commitment
@@ -617,6 +620,12 @@ function ManualTab({ onSuccess }: { onSuccess?: () => void }) {
 // ─── Main UploadDialog ─────────────────────────────────────────
 export function UploadDialog({ open, onOpenChange, defaultTab = "text", onSuccess }: UploadDialogProps) {
   const [activeTab, setActiveTab] = useState(defaultTab)
+  // open on the tab the caller asked for, not whichever tab was used last
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setActiveTab(defaultTab)
+  }
 
   const handleSuccess = () => {
     onSuccess?.()

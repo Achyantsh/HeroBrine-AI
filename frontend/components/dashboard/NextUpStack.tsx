@@ -106,8 +106,8 @@ function IndexCard({
     useTransform(useVelocity(x), [-1800, 0, 1800], [-9, 0, 9], { clamp: true }),
     { stiffness: 380, damping: 28 }
   )
-  const deadline = commitment.deadline!
-  const overdue = new Date(deadline) < now
+  const deadline = commitment.deadline
+  const overdue = deadline != null && new Date(deadline) < now
 
   function handleDragEnd(_: unknown, info: PanInfo) {
     const push = info.offset.x + info.velocity.x * 0.2
@@ -137,10 +137,16 @@ function IndexCard({
       style={{ ...paper, zIndex: 10 - depth, x, rotate: reduceMotion ? 0 : lean }}
     >
       <div className="flex h-10 items-center justify-between gap-3 font-mono text-[11px] tabular">
-        <span className={cn("truncate", overdue ? "text-[#b42318]" : "text-[#8a4b00]")}>
-          {formatDay(deadline)} · {formatTime(deadline)}
-        </span>
-        <span className="shrink-0 text-[#6b6256]">{formatRelative(deadline, now)}</span>
+        {deadline ? (
+          <>
+            <span className={cn("truncate", overdue ? "text-[#b42318]" : "text-[#8a4b00]")}>
+              {formatDay(deadline)} · {formatTime(deadline)}
+            </span>
+            <span className="shrink-0 text-[#6b6256]">{formatRelative(deadline, now)}</span>
+          </>
+        ) : (
+          <span className="text-[#6b6256]">No date set</span>
+        )}
       </div>
 
       <p className="mt-3 line-clamp-2 text-[17px] font-medium leading-[22px] tracking-[-0.01em]">
@@ -187,8 +193,12 @@ export function NextUpStack({
       .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
     const upcoming = dated.filter((c) => new Date(c.deadline!) >= now)
     const overdue = dated.filter((c) => new Date(c.deadline!) < now).reverse()
+    // undated ones (often from Discord) come last, newest first, so they aren't lost
+    const undated = commitments
+      .filter((c) => isOpen(c) && !c.deadline)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     // the most recently missed deadline stays on top, then what's next, then older misses
-    return [...overdue.slice(0, 1), ...upcoming, ...overdue.slice(1)].slice(0, MAX_CARDS)
+    return [...overdue.slice(0, 1), ...upcoming, ...overdue.slice(1), ...undated].slice(0, MAX_CARDS)
   }, [commitments, now])
 
   const [index, setIndex] = useState(0)
@@ -248,7 +258,7 @@ export function NextUpStack({
       <div
         role="group"
         aria-roledescription="card deck"
-        aria-label="Open deadlines. Left and right arrows flip cards, Enter opens the top card."
+        aria-label="Open commitments, soonest deadline first. Left and right arrows flip cards, Enter opens the top card."
         tabIndex={n ? 0 : -1}
         onKeyDown={handleKeyDown}
         onPointerMove={handlePointerMove}
@@ -303,7 +313,7 @@ export function NextUpStack({
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {top ? `Card ${current + 1} of ${n}: ${top.title}, ${formatRelative(top.deadline!, now)}` : ""}
+        {top ? `Card ${current + 1} of ${n}: ${top.title}, ${top.deadline ? formatRelative(top.deadline, now) : "no date set"}` : ""}
       </p>
 
       {n > 0 && (

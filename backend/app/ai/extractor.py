@@ -34,10 +34,6 @@ class CommitmentExtractor:
         )
         response_text = self.client.generate_text(prompt)
 
-        print("=" * 80)
-        print("RAW GEMINI RESPONSE")
-        print(response_text)
-        print("=" * 80)
         response_text = response_text.strip()
 
         if response_text.startswith("```"):
@@ -55,5 +51,4 @@ class CommitmentExtractor:
         try:
             return AIExtractResponse.model_validate(parsed_response)
         except ValidationError as exc:
-            print(exc)
             raise ValueError(str(exc)) from exc
