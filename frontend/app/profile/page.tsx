@@ -228,11 +228,6 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-xs font-medium text-foreground">User ID</span>
-            <Input value={authUser.id} disabled className="bg-muted" />
-            <p className="text-[10px] text-muted-foreground">Your unique user identifier.</p>
-          </div>
         </div>
 
         {/* Section 2: Connected Accounts */}

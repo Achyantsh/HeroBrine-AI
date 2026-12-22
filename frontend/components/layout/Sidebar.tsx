@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -14,6 +15,7 @@ import {
   PanelLeftOpen,
   Menu,
 } from "lucide-react"
+import icon from "@/app/icon.svg"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
@@ -49,19 +51,9 @@ const settingsItem: NavItem = {
   icon: Settings,
 }
 
-/** Flat mark: an index card with its header rule, in one solid color. */
+/** The app icon. Decorative: it always sits next to the product name or page title. */
 export function LogoMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden
-      className={cn("size-5 text-foreground", className)}
-    >
-      <rect x="2.75" y="4.75" width="14.5" height="11.5" rx="2.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <rect x="2" y="4" width="16" height="4.5" rx="2.5" fill="currentColor" />
-      <path d="M6 12h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  )
+  return <Image src={icon} alt="" className={cn("size-7 shrink-0", className)} />
 }
 
 function NavLink({
@@ -120,7 +112,7 @@ export function Sidebar({ className }: { className?: string }) {
       >
         <div
           className={cn(
-            "flex h-14 shrink-0 items-center gap-2.5 px-5",
+            "flex h-14 shrink-0 items-center gap-2.5 px-4",
             collapsed && "justify-center px-0"
           )}
         >
@@ -195,7 +187,7 @@ export function Sidebar({ className }: { className?: string }) {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-64 bg-sidebar p-0">
-            <SheetHeader className="h-14 flex-row items-center gap-2.5 border-b border-sidebar-border px-5">
+            <SheetHeader className="h-14 flex-row items-center gap-2.5 border-b border-sidebar-border px-4">
               <LogoMark />
               <SheetTitle className="text-[15px] font-medium text-sidebar-foreground">
                 HeroBrine AI

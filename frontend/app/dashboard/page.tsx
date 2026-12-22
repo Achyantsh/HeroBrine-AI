@@ -47,7 +47,7 @@ export default function DashboardPage() {
           <div className="lg:col-span-2">
             <AICommandCenter onSuccess={refresh} onAction={handleAction} />
           </div>
-          <NextUpStack commitments={commitments} loading={loading} onOpen={handleEdit} />
+          <NextUpStack commitments={commitments} loading={loading} onOpen={handleEdit} onRefresh={refresh} />
         </div>
 
         <SummaryCards commitments={commitments} />

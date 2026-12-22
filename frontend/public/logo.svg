@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560" role="img" aria-labelledby="title desc">
+  <title id="title">HeroBrine AI logo</title>
+  <desc id="desc">HeroBrine AI wordmark paired with a pixelated phantom face and bright glowing white eyes.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101D1A"/><stop offset="1" stop-color="#07110F"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D7C49B"/><stop offset="1" stop-color="#806C50"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B7FFD6"/><stop offset="1" stop-color="#27D77B"/></linearGradient>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="iconClip"><rect x="54" y="54" width="452" height="452" rx="94"/></clipPath>
+  </defs>
+  <rect width="1600" height="560" rx="44" fill="#07110F"/>
+  <rect x="54" y="54" width="452" height="452" rx="94" fill="url(#bg)"/>
+  <g clip-path="url(#iconClip)">
+    <circle cx="280" cy="268" r="235" fill="#35D982" opacity=".09"/>
+    <g fill="none" stroke="url(#green)" stroke-width="8" opacity=".85"><path d="M112 188V126H174M386 126H448V188M112 372V434H174M386 434H448V372"/></g>
+    <path d="M160 172H400V204H430V382H400V414H160V382H130V204H160Z" fill="#030806" opacity=".65" transform="translate(0 8)"/>
+    <path d="M142 210V174H176V144H218V122H342V144H384V174H418V210H442V260H402V230H372V204H342V184H218V204H188V230H158V260H118V210Z" fill="#263129"/>
+    <path d="M188 184H412V214H382V238H352V214H322V244H292V214H262V238H232V214H202V244H172V214H188Z" fill="#1A241E"/>
+    <path d="M188 204H372V228H402V382H372V406H188V382H158V228H188Z" fill="url(#face)" stroke="#E5D4AE" stroke-opacity=".25" stroke-width="3"/>
+    <g opacity=".18" fill="#554633"><rect x="188" y="322" width="24" height="24"/><rect x="348" y="346" width="24" height="24"/><rect x="212" y="382" width="24" height="24"/></g>
+    <g filter="url(#glow)" fill="#FFFFFF"><rect x="208" y="280" width="56" height="44" rx="2"/><rect x="296" y="280" width="56" height="44" rx="2"/></g>
+    <path d="M270 324H290V352H304V366H256V352H270Z" fill="#806A4D" opacity=".55"/>
+    <path d="M232 372H328V384H232Z" fill="#514332" opacity=".8"/>
+  </g>
+  <rect x="55" y="55" width="450" height="450" rx="93" fill="none" stroke="#9AFFC5" stroke-opacity=".2" stroke-width="2"/>
+  <text x="590" y="292" fill="#F2FFF7" font-family="Arial, Helvetica, sans-serif" font-size="118" font-weight="800" letter-spacing="-5">HERO<tspan fill="#55E995">BRINE</tspan></text>
+  <text x="598" y="386" fill="#A9C7B6" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="600" letter-spacing="17">AI</text>
+  <path d="M598 418H1120" stroke="#35D982" stroke-opacity=".65" stroke-width="3"/>
+  <text x="598" y="468" fill="#789889" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="500" letter-spacing="5">TURN COMMITMENTS INTO ACTION</text>
+</svg>

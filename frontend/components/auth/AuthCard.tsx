@@ -1,7 +1,7 @@
 "use client"
 
+import Image from "next/image"
 import { motion } from "framer-motion"
-import { Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface AuthCardProps {
@@ -22,9 +22,7 @@ export function AuthCard({ title, subtitle, children, footer }: AuthCardProps) {
       >
         {/* Logo */}
         <div className="flex flex-col items-center gap-2 mb-6">
-          <div className="flex items-center justify-center size-12 rounded-full bg-primary/10">
-            <Sparkles className="size-6 text-primary" />
-          </div>
+          <Image src="/logo.svg" alt="HeroBrine AI" width={1600} height={560} loading="eager" className="mb-4 h-auto w-full" />
           <h1 className="text-2xl font-bold text-foreground">{title}</h1>
           <p className="text-sm text-muted-foreground text-center">{subtitle}</p>
         </div>

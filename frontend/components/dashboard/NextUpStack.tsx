@@ -14,6 +14,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import type { Commitment } from "@/types/commitment"
 import { cn } from "@/lib/utils"
+import { CompleteToggle } from "@/components/commitments/CompleteToggle"
 import {
   formatDay,
   formatRelative,
@@ -38,6 +39,16 @@ const paper = {
   boxShadow:
     "inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 0 #d3cab8, 0 3px 0 #bfb5a1, 0 22px 36px -14px rgb(0 0 0 / 0.55), 0 4px 10px -4px rgb(0 0 0 / 0.3)",
 } as const
+
+// the card stays cream in dark mode, so its tick box needs its own colors
+const paperTokens = {
+  "--muted-foreground": "#4f473c",
+  "--positive": "#15803d",
+  "--background": "#f7f3ea",
+} as React.CSSProperties
+
+const onTick = (target: EventTarget | null) =>
+  target instanceof Element && target.closest("[role=checkbox]") != null
 
 const MAX_CARDS = 12
 const VISIBLE = 3
@@ -87,6 +98,7 @@ function IndexCard({
   reduceMotion,
   canFlip,
   onOpen,
+  onRefresh,
   onSwipe,
 }: {
   commitment: Commitment
@@ -97,6 +109,7 @@ function IndexCard({
   reduceMotion: boolean
   canFlip: boolean
   onOpen?: (c: Commitment) => void
+  onRefresh: () => void
   onSwipe: (dir: number) => void
 }) {
   const top = depth === 0
@@ -119,7 +132,8 @@ function IndexCard({
     <motion.div
       custom={{ depth, lifted, dir }}
       variants={cardVariants}
-      initial={reduceMotion ? false : "enter"}
+      // never `false`: a card mounted that way gets stuck when it reaches the front
+      initial={reduceMotion ? layer(depth) : "enter"}
       animate="rest"
       exit={reduceMotion ? undefined : "exit"}
       transition={reduceMotion ? { duration: 0 } : spring}
@@ -128,8 +142,8 @@ function IndexCard({
       // a lone card has nowhere to go: it rubber-bands back
       dragElastic={canFlip ? 0.6 : 0.12}
       onDragEnd={top && canFlip ? handleDragEnd : undefined}
-      onTap={() => top && onOpen?.(commitment)}
-      aria-hidden
+      onTap={(e) => top && !onTick(e.target) && onOpen?.(commitment)}
+      aria-hidden={!top}
       className={cn(
         "absolute inset-x-0 bottom-0 flex h-[188px] select-none flex-col justify-start rounded-[10px] px-5 text-left text-[#1f1b16]",
         top ? "cursor-grab active:cursor-grabbing" : "pointer-events-none"
@@ -149,9 +163,16 @@ function IndexCard({
         )}
       </div>
 
-      <p className="mt-3 line-clamp-2 text-[17px] font-medium leading-[22px] tracking-[-0.01em]">
-        {commitment.title}
-      </p>
+      <div className="mt-3 flex items-start gap-3" style={paperTokens}>
+        {top ? (
+          <CompleteToggle commitment={commitment} onRefresh={onRefresh} className="mt-px" />
+        ) : (
+          <span className="mt-px size-5 shrink-0 rounded-full border-[1.5px] border-muted-foreground/60" />
+        )}
+        <p className="line-clamp-2 text-[17px] font-medium leading-[22px] tracking-[-0.01em]">
+          {commitment.title}
+        </p>
+      </div>
 
       {overdue && (
         <span
@@ -173,10 +194,12 @@ export function NextUpStack({
   commitments,
   loading,
   onOpen,
+  onRefresh,
 }: {
   commitments: Commitment[]
   loading: boolean
   onOpen?: (c: Commitment) => void
+  onRefresh: () => void
 }) {
   const reduceMotion = useReducedMotion() ?? false
 
@@ -210,7 +233,8 @@ export function NextUpStack({
   function flip(step: number) {
     if (n < 2) return
     setDir(step)
-    setIndex((i) => i + step)
+    // kept within 0..n-1 so completing a card reveals the one behind it
+    setIndex((current + step + n) % n)
   }
 
   // the deck leans toward the pointer
@@ -228,6 +252,7 @@ export function NextUpStack({
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const key = e.key
+    if ((key === "Enter" || key === " ") && onTick(e.target)) return
     if (key === "ArrowRight" || key === "ArrowDown" || key === "j") flip(1)
     else if (key === "ArrowLeft" || key === "ArrowUp" || key === "k") flip(-1)
     else if (key === "Home" && n) {
@@ -290,7 +315,7 @@ export function NextUpStack({
               <p className="mt-1 font-mono text-[11px]">new deadlines land on this card</p>
             </div>
           ) : (
-            <AnimatePresence initial={false} custom={{ depth: 0, lifted: false, dir }}>
+            <AnimatePresence custom={{ depth: 0, lifted: false, dir }}>
               {visible
                 .map((c, depth) => (
                   <IndexCard
@@ -303,6 +328,7 @@ export function NextUpStack({
                     reduceMotion={reduceMotion}
                     canFlip={n > 1}
                     onOpen={onOpen}
+                    onRefresh={onRefresh}
                     onSwipe={flip}
                   />
                 ))
