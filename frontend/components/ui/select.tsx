@@ -10,19 +10,22 @@ function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>)
   return <SelectPrimitive.Root data-slot="select" {...props} />
 }
 
-function SelectTrigger({ size, ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger> & { size?: "sm" | "default" }) {
+function SelectTrigger({ size, className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger> & { size?: "sm" | "default" }) {
   const sizeClasses = size === "sm" ? "h-8 text-xs px-2.5" : "h-9 text-sm px-3 py-2"
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between rounded-lg border border-input bg-transparent shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-transparent shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         sizeClasses,
-        props.className
+        className
       )}
       {...props}
-    />
+    >
+      {children}
+      <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+    </SelectPrimitive.Trigger>
   )
 }
 

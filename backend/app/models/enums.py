@@ -46,6 +46,8 @@ class Source(str, Enum):
     MANUAL = "manual"
     TEXT = "text"
     DISCORD = "discord"
+    SLACK = "slack"
+    MEETING = "meeting"
     EMAIL = "email"
     WHATSAPP = "whatsapp"
     PDF = "pdf"

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { User, Mail, Globe, MessageCircle, Send, Loader2, CheckCircle2, CircleOff, Link, Unlink } from "lucide-react"
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout"
+import { IntegrationsCard } from "@/components/integrations/IntegrationsCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
@@ -303,6 +304,8 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
+
+        <IntegrationsCard />
 
         {/* Section 3: Preferences */}
         <form onSubmit={handleSave} className="rounded-xl border border-border bg-card p-6 space-y-4">

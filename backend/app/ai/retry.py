@@ -6,6 +6,8 @@ with backoff turn most of those into a success instead of a failed upload.
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from google import genai
 from google.api_core import exceptions as core_exceptions
 from google.api_core import retry as core_retry
@@ -23,14 +25,19 @@ _MAX_DELAY = 10.0
 BUSY_STATUS_CODES = (429, 503)
 
 
-def make_genai_client() -> genai.Client:
+# Building a client loads TLS certificates, which can take seconds, so share it.
+@lru_cache
+def make_genai_client(
+    timeout_seconds: int | None = None, attempts: int = _ATTEMPTS
+) -> genai.Client:
     """google-genai client that retries Gemini overload errors."""
 
     return genai.Client(
         api_key=settings.GEMINI_API_KEY.strip(),
         http_options=types.HttpOptions(
+            timeout=timeout_seconds * 1000 if timeout_seconds else None,
             retry_options=types.HttpRetryOptions(
-                attempts=_ATTEMPTS,
+                attempts=attempts,
                 initial_delay=_INITIAL_DELAY,
                 max_delay=_MAX_DELAY,
                 http_status_codes=[*BUSY_STATUS_CODES, 500, 502, 504],

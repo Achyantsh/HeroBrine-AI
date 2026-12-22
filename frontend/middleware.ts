@@ -73,6 +73,8 @@ export const config = {
     "/settings/:path*",
     "/profile/:path*",
     "/ai-planner/:path*",
+    "/suggestions/:path*",
+    "/integrations/:path*",
     "/login/:path*",
     "/signup/:path*",
   ],

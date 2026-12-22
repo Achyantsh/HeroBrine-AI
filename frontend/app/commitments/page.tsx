@@ -117,7 +117,7 @@ export default function CommitmentsPage() {
         className="space-y-6 max-w-4xl mx-auto"
       >
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <ListChecks className="size-6 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Commitments</h1>

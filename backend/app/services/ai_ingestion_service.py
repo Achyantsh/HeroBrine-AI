@@ -221,7 +221,7 @@ class AIIngestionService:
     def _validate_pdf_upload(file: UploadFile) -> None:
         """Validate that the uploaded file is a PDF."""
 
-        _reject_oversized(file)
+        reject_oversized(file)
 
         allowed_types = {
             "application/pdf",
@@ -240,7 +240,7 @@ class AIIngestionService:
     def _validate_image_upload(file: UploadFile) -> None:
         """Validate that the uploaded file is a supported image."""
 
-        _reject_oversized(file)
+        reject_oversized(file)
 
         allowed_extensions = {
             ".png",
@@ -275,7 +275,7 @@ class AIIngestionService:
     def _validate_voice_upload(file: UploadFile) -> None:
         """Validate that the uploaded file is audio."""
 
-        _reject_oversized(file)
+        reject_oversized(file)
 
         allowed_extensions = {
             ".mp3",
@@ -305,7 +305,7 @@ class AIIngestionService:
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
-def _reject_oversized(file: UploadFile) -> None:
+def reject_oversized(file: UploadFile) -> None:
     if file.size is not None and file.size > MAX_UPLOAD_BYTES:
         raise ValueError("File is too large. The limit is 20 MB.")
 

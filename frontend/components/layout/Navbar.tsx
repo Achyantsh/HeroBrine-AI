@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Bell, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -21,24 +23,50 @@ import { cn } from "@/lib/utils"
 import { UserMenu } from "@/components/auth/UserMenu"
 import { navItems, LogoMark } from "@/components/layout/Sidebar"
 import { useNotifications } from "@/hooks/useNotifications"
-import type { Notification } from "@/hooks/useNotifications"
+import type { AppNotification } from "@/services/assistantService"
 
-const dotColor: Record<Notification["type"], string> = {
+const dotColor: Record<string, string> = {
   overdue: "bg-destructive",
-  due_today: "bg-signal",
-  due_tomorrow: "bg-muted-foreground",
-  completed: "bg-positive",
+  integration: "bg-destructive",
+  due_soon: "bg-signal",
+  due_tomorrow: "bg-signal",
+  suggestions: "bg-signal",
 }
 
-function NotificationItem({ notification }: { notification: Notification }) {
+function sentAt(iso: string) {
+  const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000)
+  if (minutes < 1) return "now"
+  if (minutes < 60) return `${minutes}m`
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`
+  return `${Math.floor(minutes / (24 * 60))}d`
+}
+
+function NotificationItem({ notification }: { notification: AppNotification }) {
   return (
-    <div className="flex items-start gap-3 rounded-md px-2 py-2 text-sm">
-      <span
-        aria-hidden
-        className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", dotColor[notification.type])}
-      />
-      <span className="text-foreground">{notification.message}</span>
-    </div>
+    <DropdownMenuItem asChild className="cursor-pointer items-start gap-3 px-2 py-2.5">
+      <Link href={notification.link ?? "/dashboard"}>
+        <span
+          aria-hidden
+          className={cn(
+            "mt-1.5 size-1.5 shrink-0 rounded-full",
+            dotColor[notification.type] ?? "bg-muted-foreground"
+          )}
+        />
+        <span className="min-w-0 flex-1">
+          <span className={cn("block text-sm", notification.read_at ? "text-secondary-text" : "text-foreground")}>
+            {notification.title}
+          </span>
+          {notification.body && (
+            <span className="mt-0.5 line-clamp-3 block whitespace-pre-line text-xs leading-5 text-muted-foreground">
+              {notification.body}
+            </span>
+          )}
+        </span>
+        <time dateTime={notification.created_at} className="shrink-0 pt-0.5 text-xs text-muted-foreground tabular">
+          {sentAt(notification.created_at)}
+        </time>
+      </Link>
+    </DropdownMenuItem>
   )
 }
 
@@ -51,7 +79,7 @@ function pageTitle(pathname: string) {
 export function Navbar({ className }: { className?: string }) {
   const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
-  const { notifications, unreadCount, setOpened } = useNotifications()
+  const { notifications, unreadCount, markAllRead } = useNotifications()
   const isDarkMode = resolvedTheme === "dark"
 
   return (
@@ -95,7 +123,7 @@ export function Navbar({ className }: { className?: string }) {
 
         <DropdownMenu
           onOpenChange={(open) => {
-            if (open) setOpened(true)
+            if (open && unreadCount > 0) markAllRead()
           }}
         >
           <Tooltip>
@@ -125,20 +153,15 @@ export function Navbar({ className }: { className?: string }) {
             <TooltipContent>Notifications</TooltipContent>
           </Tooltip>
 
-          <DropdownMenuContent align="end" className="w-80">
-            <DropdownMenuLabel className="flex items-center justify-between">
-              <span>Notifications</span>
-              <span className="font-mono text-xs font-normal text-muted-foreground tabular">
-                {notifications.length}
-              </span>
-            </DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-[min(24rem,calc(100vw-2rem))]">
+            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {notifications.length === 0 ? (
               <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                Nothing new
+                Reminders and your daily summary show up here
               </div>
             ) : (
-              <div className="max-h-72 overflow-y-auto">
+              <div className="max-h-96 overflow-y-auto">
                 {notifications.map((notification) => (
                   <NotificationItem key={notification.id} notification={notification} />
                 ))}

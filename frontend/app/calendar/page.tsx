@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { CommitmentCard } from "@/components/commitments/CommitmentCard"
 import { EditCommitmentDialog } from "@/components/commitments/EditCommitmentDialog"
 import { getCalendarEvents } from "@/lib/calendar-events"
+import { integrationService, type OutsideEvent } from "@/services/assistantService"
 import { useCommitments } from "@/hooks/useCommitments"
 import type { Commitment } from "@/types/commitment"
 
@@ -29,7 +30,26 @@ export default function CalendarPage() {
   const [editCommitment, setEditCommitment] = useState<Commitment | null>(null)
   const [editOpen, setEditOpen] = useState(false)
 
-  const events = useMemo(() => getCalendarEvents(commitments), [commitments])
+  // The user's own Google Calendar events; empty when it isn't connected.
+  const [outside, setOutside] = useState<OutsideEvent[]>([])
+
+  const events = useMemo(
+    () => [
+      ...getCalendarEvents(commitments),
+      ...outside.map((e) => ({
+        id: `google-${e.id}`,
+        title: e.title,
+        start: e.start,
+        end: e.end,
+        allDay: e.all_day,
+        backgroundColor: "var(--raised)",
+        borderColor: "var(--muted-foreground)",
+        textColor: "var(--secondary-text)",
+        extendedProps: { url: e.url },
+      })),
+    ],
+    [commitments, outside]
+  )
 
   const handleEdit = useCallback((commitment: Commitment) => {
     setEditCommitment(commitment)
@@ -41,6 +61,10 @@ export default function CalendarPage() {
   }, [refresh])
 
   const handleEventClick = (info: EventClickArg) => {
+    if (info.event.extendedProps.url) {
+      window.open(info.event.extendedProps.url, "_blank", "noopener")
+      return
+    }
     const commitment = commitments.find((c) => c.id === info.event.id)
     if (commitment) {
       setEditCommitment(commitment)
@@ -50,6 +74,10 @@ export default function CalendarPage() {
 
   const handleDatesSet = (arg: DatesSetArg) => {
     setSelectedDate(arg.view.currentStart)
+    integrationService
+      .googleEvents(arg.start, arg.end)
+      .then(setOutside)
+      .catch(() => setOutside([]))
   }
 
   const handleDateClick = (arg: { date: Date }) => {
@@ -100,7 +128,7 @@ export default function CalendarPage() {
         className="space-y-6"
       >
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <CalendarDays className="size-6 text-primary" />
             <h1 className="text-2xl font-bold tracking-tight text-foreground">Calendar</h1>
@@ -195,7 +223,7 @@ export default function CalendarPage() {
         </div>
 
         {/* Legend */}
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-[#3b82f6]" />
             Low
@@ -212,6 +240,12 @@ export default function CalendarPage() {
             <span className="size-2.5 rounded-full bg-[#ef4444]" />
             Critical
           </span>
+          {outside.length > 0 && (
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-muted-foreground" />
+              Google Calendar
+            </span>
+          )}
         </div>
       </motion.div>
 

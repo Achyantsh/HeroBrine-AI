@@ -6,6 +6,9 @@ services:
   backend:
     build: ../backend
     env_file: ../backend/.env
+    environment:
+      # reminders, calendar sync and Slack scans run only on the server
+      WORKER_ENABLED: "true"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

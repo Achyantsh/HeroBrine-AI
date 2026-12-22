@@ -13,6 +13,8 @@ export type Source =
   | "manual"
   | "text"
   | "discord"
+  | "slack"
+  | "meeting"
   | "voice"
   | "image"
   | "pdf";

@@ -18,7 +18,15 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { IconSwap, Segmented, Switch } from "@/components/ui/motion"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { supabase } from "@/lib/supabase"
+import { errorText, notificationService } from "@/services/assistantService"
 
 const noop = () => () => {}
 
@@ -26,6 +34,54 @@ type ProfileSettings = {
   id: string
   timezone: string
   notifications_enabled: boolean
+  discord_id: string | null
+  discord_notifications: boolean
+  daily_digest: boolean
+  digest_hour: number
+}
+
+const COLUMNS =
+  "id, timezone, notifications_enabled, discord_id, discord_notifications, daily_digest, digest_hour"
+
+function hourLabel(hour: number) {
+  return `${hour % 12 || 12}:00 ${hour < 12 ? "AM" : "PM"}`
+}
+
+function isTimezone(name: string) {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: name })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** One labelled on/off row. */
+function ToggleRow({
+  title,
+  hint,
+  checked,
+  onChange,
+  disabled,
+  children,
+}: {
+  title: string
+  hint: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 p-4">
+      <div>
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground">{hint}</p>
+        {children}
+      </div>
+      <Switch checked={checked} onCheckedChange={onChange} label={title} disabled={disabled} />
+    </div>
+  )
 }
 
 export default function SettingsPage() {
@@ -42,6 +98,10 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<ProfileSettings | null>(null)
   const [timezone, setTimezone] = useState("UTC")
   const [notificationsEnabled, setNotificationsEnabled] = useState(true)
+  const [discordEnabled, setDiscordEnabled] = useState(true)
+  const [digestEnabled, setDigestEnabled] = useState(true)
+  const [digestHour, setDigestHour] = useState(8)
+  const [testing, setTesting] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -64,7 +124,7 @@ export default function SettingsPage() {
 
         const { data, error } = await supabase
           .from("profiles")
-          .select("id, timezone, notifications_enabled")
+          .select(COLUMNS)
           .eq("id", user.id)
           .single()
 
@@ -76,6 +136,9 @@ export default function SettingsPage() {
           setProfile(data)
           setTimezone(data.timezone ?? "UTC")
           setNotificationsEnabled(data.notifications_enabled ?? true)
+          setDiscordEnabled(data.discord_notifications)
+          setDigestEnabled(data.daily_digest)
+          setDigestHour(data.digest_hour)
         }
       } catch (error) {
         console.error("Failed to load settings:", error)
@@ -104,6 +167,10 @@ export default function SettingsPage() {
     }
 
     const normalizedTimezone = timezone.trim() || "UTC"
+    if (!isTimezone(normalizedTimezone)) {
+      toast.error(`"${normalizedTimezone}" isn't a known timezone. Try Asia/Kolkata.`)
+      return
+    }
 
     setSaving(true)
 
@@ -113,9 +180,12 @@ export default function SettingsPage() {
         .update({
           timezone: normalizedTimezone,
           notifications_enabled: notificationsEnabled,
+          discord_notifications: discordEnabled,
+          daily_digest: digestEnabled,
+          digest_hour: digestHour,
         })
         .eq("id", profile.id)
-        .select("id, timezone, notifications_enabled")
+        .select(COLUMNS)
         .single()
 
       if (error) {
@@ -133,6 +203,18 @@ export default function SettingsPage() {
       toast.error("Failed to save settings.")
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleTest() {
+    setTesting(true)
+    try {
+      await notificationService.sendTest()
+      toast.success("Sent. Check your Discord messages.")
+    } catch (error) {
+      toast.error(errorText(error, "Couldn't send the test message. Please try again."))
+    } finally {
+      setTesting(false)
     }
   }
 
@@ -241,27 +323,67 @@ export default function SettingsPage() {
               </h2>
 
               <p className="text-sm text-muted-foreground">
-                Control whether HeroBrine surfaces deadline notifications.
+                Choose what HeroBrine tells you about, and where.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                Commitment notifications
-              </p>
-
-              <p className="text-xs text-muted-foreground">
-                Show reminders for overdue, due-today, and upcoming commitments.
-              </p>
-            </div>
-
-            <Switch
+          <div className="divide-y divide-border rounded-lg border border-border">
+            <ToggleRow
+              title="Commitment notifications"
+              hint="A day before, an hour before, and when something becomes overdue."
               checked={notificationsEnabled}
-              onCheckedChange={setNotificationsEnabled}
-              label="Commitment notifications"
+              onChange={setNotificationsEnabled}
             />
+            <ToggleRow
+              title="Daily summary"
+              hint="One message a day with everything still open."
+              checked={digestEnabled}
+              onChange={setDigestEnabled}
+              disabled={!notificationsEnabled}
+            >
+              <Select
+                value={String(digestHour)}
+                onValueChange={(v) => setDigestHour(Number(v))}
+                disabled={!notificationsEnabled || !digestEnabled}
+              >
+                <SelectTrigger size="sm" className="mt-3 w-32" aria-label="Time of the daily summary">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-64">
+                  {Array.from({ length: 24 }, (_, hour) => (
+                    <SelectItem key={hour} value={String(hour)}>
+                      {hourLabel(hour)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </ToggleRow>
+            <ToggleRow
+              title="Send to Discord too"
+              hint={
+                profile?.discord_id
+                  ? "Direct messages from the HeroBrine bot. You need to share a server with it."
+                  : "Connect Discord on your Profile page first."
+              }
+              checked={discordEnabled && Boolean(profile?.discord_id)}
+              onChange={setDiscordEnabled}
+              disabled={!notificationsEnabled || !profile?.discord_id}
+            >
+              {profile?.discord_id && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={handleTest}
+                  disabled={testing}
+                >
+                  {testing && <Loader2 className="size-3.5 animate-spin" />}
+                  Send a test message
+                </Button>
+              )}
+            </ToggleRow>
           </div>
         </section>
 

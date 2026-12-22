@@ -59,3 +59,9 @@ def get_current_user(
             status_code=401,
             detail=f"Invalid authentication token: {exc}",
         ) from exc
+
+
+def get_user_id(current_user: dict = Depends(get_current_user)) -> str:
+    """The signed-in user's Supabase UUID."""
+
+    return current_user["sub"]

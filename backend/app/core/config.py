@@ -60,6 +60,28 @@ class Settings(BaseSettings):
         default="gemini-2.5-flash",
         description="Default Gemini model.",
     )
+    HEROBRINE_INTERNAL_API_KEY: str = Field(
+        default="",
+        description="Shared secret; also derives the key that encrypts account tokens.",
+    )
+
+    FRONTEND_URL: str = Field(
+        default="http://localhost:3000",
+        description="Public frontend URL: OAuth redirects and links in Discord messages.",
+    )
+
+    WORKER_ENABLED: bool = Field(
+        default=False,
+        description="Run reminders and syncs here. Only the deployed server should.",
+    )
+
+    # Each feature stays hidden until its keys are set.
+    DISCORD_BOT_TOKEN: str = ""
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    SLACK_CLIENT_ID: str = ""
+    SLACK_CLIENT_SECRET: str = ""
+
     TESSERACT_CMD: str = Field(
     default="tesseract",
     description="Path or command for the Tesseract OCR executable.",

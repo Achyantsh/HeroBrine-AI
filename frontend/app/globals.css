@@ -153,6 +153,23 @@
   }
 }
 
+/* FullCalendar's own colours assume a white page. */
+.fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-today-bg-color: color-mix(in srgb, var(--signal) 10%, transparent);
+  --fc-button-text-color: var(--foreground);
+  --fc-button-bg-color: var(--raised);
+  --fc-button-border-color: var(--border);
+  --fc-button-hover-bg-color: var(--border);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--border);
+  --fc-button-active-border-color: var(--border);
+}
+.fc .fc-daygrid-event {
+  overflow: hidden;
+}
+
 @layer utilities {
   .tabular {
     font-variant-numeric: tabular-nums;

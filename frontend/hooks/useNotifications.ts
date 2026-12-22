@@ -1,137 +1,65 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { Commitment } from "@/types/commitment"
-import { commitmentService } from "@/services/commitmentService"
+import { useCallback, useEffect, useState } from "react"
+import { toast } from "sonner"
 
-export interface Notification {
-  id: string
-  type: "overdue" | "due_today" | "due_tomorrow" | "completed"
-  message: string
-  commitmentId: string
-}
+import { notificationService, type AppNotification } from "@/services/assistantService"
 
-function truncateTitle(title: string, max = 50): string {
-  return title.length > max ? title.slice(0, max - 1) + "…" : title
-}
+const POLL_MS = 60_000
 
-/** Compute a day key in local time (YYYY-MM-DD) from a Date. */
-function dayKey(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, "0")
-  const d = String(date.getDate()).padStart(2, "0")
-  return `${y}-${m}-${d}`
-}
+// Kept outside the hook: every page mounts its own Navbar, and a page change
+// must not announce the same notification twice.
+let newestSeen: number | null = null
 
-function buildNotifications(commitments: Commitment[]): Notification[] {
-  const now = new Date()
-  const today = dayKey(now)
+function announce(items: AppNotification[]) {
+  const newest = Math.max(0, ...items.map((n) => Date.parse(n.created_at)))
+  const since = newestSeen
+  newestSeen = Math.max(newestSeen ?? 0, newest)
+  if (since === null) return // first load: the bell already shows what's waiting
 
-  const tomorrow = new Date(now)
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const tomorrowKey = dayKey(tomorrow)
-
-  const result: Notification[] = []
-
-  for (const c of commitments) {
-    const title = truncateTitle(c.title)
-    const deadline = c.deadline ? new Date(c.deadline) : null
-    const deadlineKey = deadline ? dayKey(deadline) : null
-
-    // Overdue — deadline has passed and not completed/cancelled
-    if (
-      deadline &&
-      deadlineKey! < today &&
-      c.status !== "completed" &&
-      c.status !== "cancelled"
-    ) {
-      result.push({
-        id: `overdue-${c.id}`,
-        type: "overdue",
-        message: `"${title}" is overdue`,
-        commitmentId: c.id,
-      })
-    }
-
-    // Due today
-    if (
-      deadline &&
-      deadlineKey === today &&
-      c.status !== "completed" &&
-      c.status !== "cancelled"
-    ) {
-      result.push({
-        id: `due-today-${c.id}`,
-        type: "due_today",
-        message: `"${title}" is due today`,
-        commitmentId: c.id,
-      })
-    }
-
-    // Due tomorrow
-    if (
-      deadline &&
-      deadlineKey === tomorrowKey &&
-      c.status !== "completed" &&
-      c.status !== "cancelled"
-    ) {
-      result.push({
-        id: `due-tomorrow-${c.id}`,
-        type: "due_tomorrow",
-        message: `"${title}" is due tomorrow`,
-        commitmentId: c.id,
-      })
-    }
-
-    // Completed today
-    if (c.status === "completed") {
-      const updatedKey = dayKey(new Date(c.updated_at))
-      if (updatedKey === today) {
-        result.push({
-          id: `completed-${c.id}`,
-          type: "completed",
-            message: `"${title}" completed`,
-          commitmentId: c.id,
-        })
-      }
-    }
-  }
-
-  // Newest first, stable sort
-  return result.sort((a, b) => b.commitmentId.localeCompare(a.commitmentId))
+  const fresh = items.filter((n) => !n.read_at && Date.parse(n.created_at) > since)
+  if (fresh.length === 1) toast(fresh[0].title, { description: fresh[0].body })
+  else if (fresh.length > 1) toast(`${fresh.length} new notifications`, { description: fresh[0].title })
 }
 
 export function useNotifications() {
-  const [commitments, setCommitments] = useState<Commitment[]>([])
-  const [loading, setLoading] = useState(true)
-  const [opened, setOpened] = useState(false)
+  const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
 
   useEffect(() => {
     let cancelled = false
 
     async function load() {
+      if (document.hidden) return
       try {
-        const data = await commitmentService.getAll()
-        if (!cancelled) setCommitments(data)
+        const { items, unread } = await notificationService.list()
+        if (cancelled) return
+        setNotifications(items)
+        setUnreadCount(unread)
+        announce(items)
       } catch {
-        // silently fail — notifications are non-critical
-      } finally {
-        if (!cancelled) setLoading(false)
+        // non-critical: the next poll tries again
       }
     }
 
     load()
+    const timer = setInterval(load, POLL_MS)
+    document.addEventListener("visibilitychange", load)
     return () => {
       cancelled = true
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", load)
     }
   }, [])
 
-  const notifications = useMemo(
-    () => buildNotifications(commitments).slice(0, 10),
-    [commitments],
-  )
+  const markAllRead = useCallback(async () => {
+    setUnreadCount(0)
+    try {
+      await notificationService.markAllRead()
+    } catch {
+      // the next poll brings the unread mark back
+    }
+  }, [])
 
-  const unreadCount = opened ? 0 : notifications.length
-
-  return { notifications, unreadCount, loading, setOpened }
+  return { notifications, unreadCount, markAllRead }
 }

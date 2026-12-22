@@ -97,7 +97,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(v)}
             onKeyDown={(e) => handleKeyDown(e, i)}
             className={cn(
-              "relative isolate flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "relative isolate flex h-8 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >

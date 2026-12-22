@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation"
 import {
   LayoutDashboard,
   ListChecks,
+  Inbox,
   Calendar,
   Brain,
   BarChart3,
@@ -40,6 +41,7 @@ interface NavItem {
 export const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Commitments", href: "/commitments", icon: ListChecks },
+  { label: "Suggestions", href: "/suggestions", icon: Inbox },
   { label: "Calendar", href: "/calendar", icon: Calendar },
   { label: "AI Planner", href: "/ai-planner", icon: Brain },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },

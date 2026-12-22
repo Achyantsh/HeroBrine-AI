@@ -26,6 +26,9 @@ It sleeps after 15 minutes without incoming HTTP traffic, and while it sleeps th
 | `HEROBRINE_INTERNAL_API_KEY` | either `.env` (must be the same value) |
 | `DISCORD_BOT_TOKEN` | `discord_bot/.env` |
 | `ALLOWED_ORIGINS` | `https://<your-app>.vercel.app,http://localhost:3000` |
+| `FRONTEND_URL` | `https://<your-app>.vercel.app` (no slash at the end) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | step 5 (optional) |
+| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | step 6 (optional) |
 
 4. **Apply**. The first build takes several minutes (PDF and Google libraries).
 5. When it's live, open `https://herobrine-api.onrender.com/health` (your URL is at the top of the service page). It should show `{"status":"ok"}`.
@@ -45,6 +48,27 @@ Vercel → project → **Settings → Environment Variables**:
 
 Test it: sign in on the Vercel app, capture a commitment, and mention the bot in Discord.
 Then stop the bot on your PC and the Railway services, so two bots don't answer the same message.
+
+## 5. Google Calendar (optional, no billing needed)
+
+1. console.cloud.google.com → create a project → **APIs & Services → Library** → enable **Google Calendar API**.
+2. **OAuth consent screen** → External → fill in the app name and emails → add the scope `.../auth/calendar.events`.
+3. **Publish app** to "In production". While it is in "Testing", Google ends every connection after 7 days. Unverified apps show a warning screen; choose *Advanced → continue*.
+4. **Credentials → Create credentials → OAuth client ID → Web application**. Authorized redirect URI: `https://<your-app>.vercel.app/integrations/callback`
+5. Put the client ID and secret in Render.
+
+## 6. Slack (optional)
+
+1. api.slack.com/apps → **Create New App → From scratch** → pick your workspace. Keep it internal: apps distributed outside the Marketplace get very low read limits.
+2. **OAuth & Permissions → Redirect URLs**: `https://<your-app>.vercel.app/integrations/callback`
+3. **User Token Scopes** (not bot scopes): `channels:read`, `channels:history`, `groups:read`, `groups:history`, `im:read`, `im:history`, `users:read`
+4. Put the client ID and secret from **Basic Information** in Render.
+
+Messages from the conversations a user picks, and meeting transcripts they add, are sent to Gemini.
+
+## Notifications
+
+`deploy/render-start.sh` turns on the worker: reminders, daily summaries, calendar sync and Slack scans run while the service is awake, so step 3 matters. Discord messages reach users who linked Discord and share a server with the bot.
 
 ## Updating
 
